@@ -189,7 +189,7 @@
 
 ​		观察QPS值，不难发现当ncentroids设置为2048时，recall比较高，SR在2% - 5%之间。根据实验结果表的定量分析和根据曲线图的定性分析得出的规律一致。保证了结论的可靠性。
 
-![](./img/banchs/pic5.png)
+![](./img/benchs/pic5.png)
 
 ​														图5  SIFT10M实验结果曲线
 
