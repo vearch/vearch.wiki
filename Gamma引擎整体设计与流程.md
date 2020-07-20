@@ -3,5 +3,5 @@
 &emsp;&emsp;在实际应用场景中，一个文档除了包含embedding后的向量外，还经常需要存储及查询与文档相关的一些标量字段。因此Gamma引擎内部实现了常见标量字段的存储与索引，避免在实际应用中关联标量字段时，需要跨进程或者网络等大开销调用。另外，标量字段索引有助于避免不符合过滤条件的冗余向量计算  
 <div align="center">
   <img src="https://github.com/vearch/vearch/blob/master/docs/img/VearchArch.jpg">
-</div>  
-<center>图1</center>
+  <center>图1</center>
+</div>
