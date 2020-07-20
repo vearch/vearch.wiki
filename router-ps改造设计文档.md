@@ -16,8 +16,8 @@
 # 设计方案
 ## router与ps交互模块
 
-![](./img/router与ps交互模块.png)
+![](./img/router-ps.png)
 
 ## router与ps重构流程
 
-![](./img/vearch重构router与ps交互.png)
+![](./img/vearch-router-ps.png)
