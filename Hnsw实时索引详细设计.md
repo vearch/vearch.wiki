@@ -2,7 +2,7 @@
 
 ### **背景**
 
-HNSW——Hierarchical NSW (分层的NSW算法)，由Malkov 等人于2016发表的论文Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs，是关于近似k近邻搜索的一种新的图算法，是对NSW (Navigable-Small-World-Graph)方法的改进，它由多层的邻近图组成，因此称为分层的NSW方法。具有查询精度高以及查询速度快等特点，对于高维数据也有很好的效果。但是无论是原作者开源的HNSW算法hnswlib https://github.com/nmslib/hnswlib、还是经典的相似搜索库faiss中的hnsw https://github.com/facebookresearch/faiss等算法，均未实现实时的HNSW算法，在构建索引的时候并不能进行查询，这样查询的时候就会受限制，因此实现实时的HNSW算法是很有必要的。下面介绍vearch https://github.com/vearch/vearch中实现的实时HNSW算法，让插入和搜索能够同时进行，这样在构建索引的时候也可以进行查询。
+HNSW——Hierarchical NSW (分层的NSW算法)，由Malkov 等人于2016发表的论文Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs，是关于近似k近邻搜索的一种新的图算法，是对NSW (Navigable-Small-World-Graph)方法的改进，它由多层的邻近图组成，因此称为分层的NSW方法。具有查询精度高以及查询速度快等特点，对于高维数据也有很好的效果。但是无论是原作者开源的HNSW算法hnswlib https://github.com/nmslib/hnswlib、还是经典的相似搜索库faiss中的hnsw https://github.com/facebookresearch/faiss   等算法，均未实现实时的HNSW算法，在构建索引的时候并不能进行查询，这样查询的时候就会受限制，因此实现实时的HNSW算法是很有必要的。下面介绍vearch https://github.com/vearch/vearch   中实现的实时HNSW算法，让插入和搜索能够同时进行，这样在构建索引的时候也可以进行查询。
 
 #### **HNSW的原理**
 
