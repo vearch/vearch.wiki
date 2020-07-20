@@ -58,13 +58,13 @@
 | 256  |  32  |  100   |  0.9935  |     1     |     1      | 30   | 925     |    68     |  3786   |    12    |
 | 256  |  32  |  200   |  0.9936  |     1     |     1      | 30   | 475     |    93     |  3212   |    14    |
 
-![](./img/banchs/pic1.png)
+![](./img/benchs/pic1.png)
 
 ​		                                                                图1  SIFT1M CPU并发实验折线图
 
 ​		可以看出对于本集群不同参数下，30并发量下QPS较高。不同的建表参数、不同配置的电脑和不同数据量最佳的并发量可能有所变化。
 
-![](./img/banchs/pic2.png)
+![](./img/benchs/pic2.png)
 
 ​                                                                       图2  SIFT1M GPU并发实验折线图
 
@@ -106,7 +106,7 @@
 
 ​		若将召回率大于96%设置为合格，表中粗体字表示ncentroids一定的情况下，召回超过96%时最小的nprobe。观察QPS结果中的加粗字体，不难发现当ncentroids设置在1024左右时，QPS较大。
 
-![](./img/banchs/pic3.png)
+![](./img/benchs/pic3.png)
 
 ​															图3  SIFT1M实验曲线图
 
@@ -146,7 +146,7 @@
 
 ​		若将召回率大于96%设置为合格，表中粗体字表示ncentroids一定的情况下，召回率超过96%时最小的nprobe。观察QPS结果中的加粗字体，不难发现当ncentroids设置在1024左右时，QPS较大。
 
-![](./img/banchs/pic4.png)
+![](./img/benchs/pic4.png)
 
 ​														图4  VGG1M实验曲线
 
@@ -234,7 +234,7 @@
 
 ​		若将召回率大于96%设置为合格，表中粗体字表示ncentroids一定的情况下，召回率超过96%时最小的nprobe。观察QPS结果中的加粗字体，不难发现当ncentroids设置在2048左右时，QPS较高，SR在2% - 5%之间。
 
-![](./img/banchs/pic6.png)
+![](./img/benchs/pic6.png)
 
 ​																	图6  VGG10实验结果曲线图
 
@@ -290,7 +290,7 @@
 |   32   |       40       |   256    |  0.991   | 1807.98 |  46  |
 |   32   |       40       |   512    |  0.9883  | 950.59  |  65  |
 
-![](./img/banchs/pic7.png)
+![](./img/benchs/pic7.png)
 
 ​													图7  性能测试折线图
 
@@ -324,7 +324,7 @@
 | IVFPQ | ncentriod=256，nsubvector=32 | 3m26s | 100%      |
 | GPU   | ncentriod=256，nsubvector=32 | 4m22s | 100%      |
 
-![](./img/banchs/pic8.png)
+![](./img/benchs/pic8.png)
 
 ​														图8  vearch中各模型性能对比
 
