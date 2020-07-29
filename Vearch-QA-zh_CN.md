@@ -190,6 +190,13 @@ libgomp向后兼容，用4.8.5-39编译出来的程序在4.8.5-4版本下运行�
 
 A：master 配置文件的ip，一定要与启动的容器ip一致。如果出现上述问题，检查一下，是否master ip配置正确。
 
+### 36、docker启动vearch的数据持久化问题
+
+说明：docker容器是无状态的，重启后之前的所有数据都消失了。
+
+解决办法：docker提供了挂载物理机目录到容器的功能，具体参加：http://www.dockerinfo.net/%e6%95%b0%e6%8d%ae%e5%8d%b7volumes  。通过该功能，挂载一个本地目录A
+作为vearch config.toml中配置的data目录使用，这样vearch所有的数据其实都存放到目录A中了，重启docker容器的时候，通过重新挂载目录A，就能读取重启前的数据。
+
 ## 二、待解决问题
 
 ### 1、gpu模式目前不支持flat。
