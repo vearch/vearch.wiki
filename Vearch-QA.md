@@ -34,7 +34,7 @@ How to avoid this:
 
 ​    A：Currently the deletion is just marking the deletion, so the space is not reduced. The real physical deletion feature is under development.
 
-### 7、Insert an error：*'gamma create doc err code:[4294967295]' *？
+### 7、Insert an error：*'gamma create doc err code:[4294967295]'* ？
 
 ​    A：If the number of doc inserted is greater than max size, an error will also be reported.
 
@@ -50,7 +50,7 @@ Approximate estimate of how much data each server stores: 1) For characteristic 
 
 ### 10、Linux `pip install vearch` . The error *“Could not find a version that satisfies the requirement vearch (from versions: )。 No matching distribution found for vearch”* ？
 
-​    A：PIP version is too low, upgrade PIP.
+​    A：Pip version is too low, upgrade PIP.
 
 ### 11、How to improve QPS?
 
@@ -82,7 +82,7 @@ Approximate estimate of how much data each server stores: 1) For characteristic 
 
 ### 18、After writing more than 20 W pieces of data to the Vearch. After restarting the service, there are only 1W9 pieces of data left in the index. What's the reason for this?
 
-​    A： For the persistence function of the latest version, RocksDB should be specified when compiling veach to avoid connecting to TCmalloc. It has not yet been fully tested at TCMalloc.In your case rocksDB was not specified at compile time and is now connected to TCmalloc.
+​    A： For the persistence function of the latest version, RocksDB should be specified when compiling veach to avoid connecting to TCmalloc. It has not yet been fully tested at TCMalloc. In your case rocksDB was not specified at compile time and is now connected to TCmalloc.
 
 ### 19、Why is the search score greater than 1?
 
@@ -96,7 +96,7 @@ Approximate estimate of how much data each server stores: 1) For characteristic 
 
 ​    A：System file handle configuration is too small。
 
-### 22、During the creation of the table.The cluster failed once. Resulting in 5 minutes of lockdown.
+### 22、During the creation of the table. The cluster failed once. Resulting in 5 minutes of lockdown.
 
 ​    A：1). If there is no data in vearch, redeploy it all, and the historical data must be cleared for redeployment. 2). Use `curl $master:$port/clean_lock`, '`master`' and '`port`' to replace your address and port. The lock is cleared.
 
@@ -186,9 +186,49 @@ Approximate estimate of how much data each server stores: 1) For characteristic 
 
 The error log：*"find local master failed:master's name:[%s] master's ip:[%s] and local master's name:[%s]"*
 
-Problem description：The user starts the Vearch service in the Docker container.Configure the physical machine IP address for master IP. Cause the master program to fail to start.No matching master configuration could be found.
+Problem description：The user starts the Vearch service in the Docker container. Configure the physical machine IP address for master IP. Cause the master program to fail to start. No matching master configuration could be found.
 
-A：The IP of the MASTER configuration file must be the same as the container IP that was started.If any of these problems occur, check that the MASTER IP is configured correctly.
+A：The IP of the MASTER configuration file must be the same as the container IP that was started. If any of these problems occur, check that the MASTER IP is configured correctly.
+
+### 36、Veach's retrieval process?
+
+A: Each PS queries its own result. Router summarizes the results obtained by each PS, which is similar to ES.
+
+### 37、Compile error:
+
+"error：‘DirectMap' in namespace 'faiss' does not name a type static void write_direct_map(const faiss::DirectMap *dm, faiss::IOWriter *f) {"
+
+A:  Use the latest version of faiss. Remove line 27 from the env.sh file. ` git checkout v1.6.0 `.
+
+### 38、When the Vearch service stops, will the vearch automatically call the dump method in the profile to save the full amount of scalar raw data?
+
+A: Dump is not called when the service is stopped. The dump interval can be set by configuration.
+
+### 39、Is RPC a new GRPC interface?
+
+A: The client TCP interface is the GRPC interface. RPC is a call to the service between Router and PS.
+
+### 40、When a Vector uses IVFPQ for indexing, if the query criteria contain the RangeFilter for the remaining fields. What's the algorithm for that? Since IVFPQ is searched by clustering, would it be a problem if the RangeFilter filtered most of the data?
+
+A: No problem. Ivfpq determines whether doc is filtered out by RangeFilter before calculating similarity. If it is filtered out, the doc similarity is not calculated. You can see:  https://github.com/vearch/gamma/blob/master/index/gamma_index_ivfpq.h:629
+
+### 41、Error while starting the container. Description of error: Vearch knows there is space but cannot find data. The display data is zero.
+
+A: Data formats differ between versions. The data cannot be loaded onto each other.
+
+### 42、Docker initiates Vearch data persistence issues.
+
+Description: The Docker container is stateless. After the restart, all the data before disappeared.
+
+A: Solution: Docker provides the ability to mount physical machine directories to containers. Specific reference to: [http://www.dockerinfo.net/%e6%95%b0%e6%8d%ae%e5%8d%b7volumes](http://www.dockerinfo.net/数据卷volumes) 
+
+With this feature, mount A local directory "A" for use as the "data" directory configured in "Vearch config.toml". So all the vearch data is actually stored in directory A. When the Docker container is restarted, the previous data is read by remounting directory A. 
+
+### 43、The error of building table:
+
+*{"code":550,"msg":"create partition err: create gamma table has err:[4294967294] "}*
+
+A: Too little memory.
 
 ## 二、Unsolved problem
 
@@ -218,11 +258,11 @@ A：The IP of the MASTER configuration file must be the same as the container IP
 
 ### 7、GPU does not support adding data to indexes in real time. The new data will not take effect until the index is rebuilt.（Rebuild index:`curl -XPOST http://router_server/$db_name/$space_name/_forcemerge`）
 
-​    A：Is not supported.The GPU index can be searched after the index is created.Subsequent data updates are performed in the CPU.Synchronizes to GPU by "forcemerge", during which the query is not affected.
+​    A：Is not supported. The GPU index can be searched after the index is created. Subsequent data updates are performed in the CPU. Synchronizes to GPU by "forcemerge", during which the query is not affected.
 
 ### 8、Return when building the table.  {"*code":550,"msg":"revoke lease 6074074183416770188 error :context deadline exceeded*"}  What is the reason for this?
 
-​    A：The problem was caused when ps called the gamma engine interface timeout after the master called PS.The creation of the table is optimized later.
+​    A：The problem was caused when ps called the gamma engine interface timeout after the master called PS. The creation of the table is optimized later.
 
 ### 9、Do you support single field updates?
 
@@ -259,3 +299,7 @@ A：The IP of the MASTER configuration file must be the same as the container IP
 ### *17*、Can the number of `partition_num` slices be added dynamically?
 
 ​    A：Not currently supported.
+
+### 18、Fields are determined when a table is built. Will an error be reported when inserting data and when searching for a missing field?
+
+Q:  yes.

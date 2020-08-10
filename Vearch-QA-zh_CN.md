@@ -190,12 +190,45 @@ libgomp向后兼容，用4.8.5-39编译出来的程序在4.8.5-4版本下运行�
 
 A：master 配置文件的ip，一定要与启动的容器ip一致。如果出现上述问题，检查一下，是否master ip配置正确。
 
-### 36、docker启动vearch的数据持久化问题
+### 36、veach的检索过程？
+
+A：各PS查询一个分片中的结果，router对各分片得到的结果进行汇总，和ES相似。
+
+### 37、编译报错："error：‘DirectMap' in namespace 'faiss' does not name a type static void write_direct_map(const faiss::DirectMap *dm, faiss::IOWriter *f) {"
+
+A：使用最新版本faiss，去掉env.sh文件中的第27行。  `git checkout v1.6.0`。
+
+### 38、vearch服务停止时，是否会自动调用profile中的dump方法保存全量的标量原始数据？
+
+A：停止服务时不会调用dump，可以通过配置设置dump时间间隔。
+
+### 39、rpc是新增grpc接口了吗?
+
+A：客户端tcp接口是grpc接口，rpc是router和ps之间调用服务。
+
+### 40、vector使用ivfpq做索引时，如果查询条件包含其余字段的RangeFilter，这时候的算法是怎样的？因为ivfpq是通过聚类来做搜索的，如果RangeFilter过滤了大部分数据，感觉ivfpq搜索时会出问题吧。
+
+A：不会出问题的，ivfpq在计算相似度前，会先判断doc是否被RangeFilter过滤掉，如果被过滤掉了，就不会计算该doc的相似度了，可以参见 https://github.com/vearch/gamma/blob/master/index/gamma_index_ivfpq.h:629
+
+### 41、启动容器的时候报错，vearch知道有space，但找不到数据，显示数据为零。
+
+A: 不同的版本之间的数据格式不同，不能之间加载。
+
+### 42、docker启动vearch的数据持久化问题
 
 说明：docker容器是无状态的，重启后之前的所有数据都消失了。
 
-解决办法：docker提供了挂载物理机目录到容器的功能，具体参加：http://www.dockerinfo.net/%e6%95%b0%e6%8d%ae%e5%8d%b7volumes  。通过该功能，挂载一个本地目录A
-作为vearch config.toml中配置的data目录使用，这样vearch所有的数据其实都存放到目录A中了，重启docker容器的时候，通过重新挂载目录A，就能读取重启前的数据。
+解决办法：docker提供了挂载物理机目录到容器的功能，具体参照：[http://www.dockerinfo.net/%e6%95%b0%e6%8d%ae%e5%8d%b7volumes](http://www.dockerinfo.net/数据卷volumes) 。通过该功能，挂载一个本地目录A 作为vearch config.toml中配置的data目录使用，这样vearch所有的数据其实都存放到目录A中了，重启docker容器的时候，通过重新挂载目录A，就能读取重启前的数据。
+
+### 43、建表报错如下：
+
+*{"code":550,"msg":"create partition err: create gamma table has err:[4294967294] "}*
+
+A：内存过小。
+
+
+
+
 
 ## 二、待解决问题
 
@@ -266,3 +299,7 @@ A：master 配置文件的ip，一定要与启动的容器ip一致。如果出�
 ### 17、partition_num分片数量可以动态添加吗？
 
 ​    A：不支持
+
+### 18、建表时确定的字段，插入数据和搜索时少传一个字段都会报错吗？
+
+A、是
