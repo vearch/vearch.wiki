@@ -60,7 +60,7 @@ dnf --enablerepo=PowerTools install openblas-devel
 # 定义vearch的编译路径，这个最好不要改
 mkdir -p /home/vearch/go/src/github.com/vearch
 export GOPATH=/home/vearch/go
-cd $GOPATH/src/github/vearch 
+cd $GOPATH/src/github.com/vearch 
 git clone https://github.com/vearch/vearch.git
 # 过程有点慢，需要细心等待，或者直接下载zip包，然后本地解压
 # unzip vearch_master.zip && mv vearch_master vearch  && rm  vearch_master.zip

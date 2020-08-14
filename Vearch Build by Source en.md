@@ -1,4 +1,4 @@
-# Build Vearch by Source
+# Vearch Build by Source
 
 > Simple,  download the executable file we provide directly. [vearch_v3.1.0](https://media.githubusercontent.com/media/gDreamcatcher/vearch_libs/master/bin/vearch_bin_3_1_0.tgz)
 
@@ -42,7 +42,7 @@ make && make install
 ## **2、Build Vearch**
 
 ```powershell
-mkdir -p /home/vearch/go/src/github/vearch
+mkdir -p /home/vearch/go/src/github.com/vearch
 export GOPATH=/home/vearch/go
 cd $GOPATH/src/github.com/vearch 
 git clone https://github.com/vearch/vearch.git
