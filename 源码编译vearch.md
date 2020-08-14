@@ -58,7 +58,7 @@ dnf --enablerepo=PowerTools install openblas-devel
 
 ```powershell
 # 定义vearch的编译路径，这个最好不要改
-mkdir -p /home/vearch/go/src/github/vearch
+mkdir -p /home/vearch/go/src/github.com/vearch
 export GOPATH=/home/vearch/go
 cd $GOPATH/src/github/vearch 
 git clone https://github.com/vearch/vearch.git
