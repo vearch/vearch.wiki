@@ -1,50 +1,42 @@
-vearch master 设计
-==================
+# architecture design of master
 
-一、背景
-========
+# 1、overview
 
-vearch
-是一个对向量进行存储和相似度检索的分布式系统。由三个模块组成，master、router、partitionServer。master
-主要负责对元数据进行存储和管理，以及资源的协调管理。
+Vearch is a distributed system for vector storage and similarity retrieval. It consists of three modules, master, router, and partitionServer. The Mainly responsible of the master
+is the storage and management of metadata, as well as the coordination and management of resources.
 
-二、现状
-========
+# 2、architecture of vearch master 
 
-1、整体架构
-===========
+## 2.1、architecture diagram
 
-![](./img/master-1.png)
+![](./img/master-1-en.png)
 
-2、master 元数据结构
-====================
+## 2.2、structure of metadata 
+### 2.2.1、auto-increment Id table
 
-2.1、全局唯一的自增Id
-
-| **key**|**value**|    **备注**| 
+| **key**|**value**|    **remarks**| 
 | ------ | ------ | ------ |
- | /id/node    |     1        |    当前最大的id值，下次产生nodeId为当前值+1| 
+ | /id/node    |     1        |  the current maximum id value, the next nodeId add 1| 
  | /id/space  |      1        |     | 
- |  /id/db    |       1          |     | 
+ |  /id/db    |       1       |     | 
  | /id/partition  |  1       |     | | 
-2.2、元数据信息存储结构
 
-| **key**|**value**|    **备注**| 
+### 2.2.2、metadata information 
+
+| **key**|**value**|    **remarks**| 
 | ------ | ------ | ------ |
  |/user/| |   |                                                     
  | /lock/  |   | |                                                
  | /lock/\_cluster  |    | |                                
- | /server/   |       /server/\$noidId →Server struct  |        相应的nodeId存储server结构体类型的数据|
+ | /server/   |       /server/\$noidId →Server struct  |  server structure type|
  | /space/   |        /space/\$spaceId →Space struct |           |
  | /partition/|    /partition/\$spaceId →Partition struct   |  | 
  | /db/         |     /db/\$dbId →DB struct |                   |
   |/db/body/|               |         |        |                 
-
-2.3、元数据对应的结构实体
-
-//server/id:\[body\] ttl 3m 3s
+### 2.2.3、structural entity corresponding to metadata
 
 ```markdown
+//server/id:\[body\] ttl 3m 3s
 type Server struct {
 
 ID NodeID \`json:\"name,omitempty\"\` //unique name for raft
@@ -150,38 +142,35 @@ you config ps
 }
 ```
 
-3、api 接口
-===========
+## 2.3、restful interface
 
- |   **接口地址**   |               **用途**    |                                          **备注** | 
+ |   **interface address**   |               **description**    |                                          **remarks** | 
   | ------ | ------ | ------ |
- |   /                     |        vearch 版本信息  |                                  |     
+ |   /                     |        vearch versioninfo |                             |     
   |  /clean\_lock      |                               |                                    | 
-   | /list/server  | 获取当前ps节点信息    |                          |                     
-   | /list/db  |                    列出全部的库   |                         |                
-   | /list/space |                  列出全部的表  |                          |                
-   | /list/partition |              列出全部的分区     |                |         
-   | /register |      ps启动，与master沟通，获取ps上应该有的partitionID  |             |               
-  | /register\_partition  |       ps注册分区，更新/partition/元数据|            |         
-  | /db/\_create|                 创建库   |                           |                  
-|   delete /db/\$dbId|            删除库|                                 |               
-  | get /db/\$dbId |              查询库   |                                |             
- |  put /space/\_create|          创建表           |                    |                 
-|   delete /space/\$spaceId |     删除表   |                          |                   
- |  get /space/\$spaceId      |   获取表        |                      |                  
-  | post /space/\$spaceId   |     更新表       |                     |                    
-  | /partition/change\_member|    在指定节点添加或删除指定分区|          |                
- |  /\_cluster/health  |          集群健康状态    |                     |                 
-  | /\_cluster/stats     |        集群ps状态      |                      |       |                
+   | /list/server  | partition server info  |                          |                     
+   | /list/db  |     list all dbname   |                         |                
+   | /list/space |   list all spacename of the current dbname |                          |                
+   | /list/partition |  list all spartition    |                |         
+   | /register |      register the partitionServer into master  |             |               
+  | /register\_partition  |  register the partition of the partitionServer into master  |            |         
+  | /db/\_create|   create db   |                           |                  
+|   delete /db/\$dbId|  delete db|                                 |               
+  | get /db/\$dbId |  search db  |                                |             
+ |  put /space/\_create|  create space  |                    |                 
+|   delete /space/\$spaceId | drop space |                          |                   
+ |  get /space/\$spaceId      |  get space  |                      |                  
+  | post /space/\$spaceId   |   update space |                     |                    
+  | /partition/change\_member| add or delete the partition on the specified partitionServer |          |                
+ |  /\_cluster/health  |          cluster health status   |                     |                 
+  | /\_cluster/stats     | partitionserver status      |          |       |                
 
-三、技术介绍和代码设计
-======================
+# 3、technical introduction
+The mainly responsible of the master is the management of metadata and the coordination of system resources.Master relies on etcd to manage metadata and rovides restful
+The interface manages database and table metadata.The master startup process is as follows:
 
-master主要负责元数据的管理和系统资源的协调。其中，元数据存储依赖etcd，并提供restful
-接口进行库、表元数据的管理。Master代码启动流程如下：
+![](./img/master-2-en.png)
 
-![](./img/master-2.png)
-
-1、初始化master配置。2、所有master启动etcd服务。3、初始化etcd
-client，与etcd进行交互。4、启动http服务，开放db、space 相关的restful
-操作接口。5、开启定时任务清理 etcd元数据中失效的partition，space。
+summary：
+1.Initialize the master configuration. 2. All masters start etcd service. 3. Initialize etcd
+Client. 4. Start http service and open restful interface. 5. Start a scheduled task to clean up invalid partitions and spaces in etcd metadata.
