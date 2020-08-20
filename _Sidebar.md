@@ -26,6 +26,8 @@
 
 [Overall design and process of Gamma engine](./Overall-design-and-process-of-Gamma-engine)
 
+[Raw Vector Storage](./Raw-Vector-Storage) 
+
 [Profile Detailed Design](./Profile-Detailed-Design)  
 
 [Range Index Detailed Design](./Range-Index-Detailed-Design)  
