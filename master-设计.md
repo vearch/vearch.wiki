@@ -39,7 +39,7 @@ vearch
  | /db/         |     /db/\$dbId →DB struct |                   |
   |/db/body/|               |         |        |                 
 
-## 2.3、元数据对应的结构实体
+### 2.3、元数据对应的结构实体
 
 ```markdown
 //server/id:\[body\] ttl 3m 3s
