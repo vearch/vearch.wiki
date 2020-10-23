@@ -2,7 +2,7 @@ Welcome to the Vearch wiki!
 
 This Wiki contains information and tutorials about Vearch. You can browse the information and tutorials using the sidebar.
 
-The guide tutorial includes how to compile Vearch from the source code and provide Vearch binary files for direct download and use. The tutorial will tell you how to use Vearch, and FQA involve some common problems in the deployment or use process.
+The guide tutorial includes how to compile Vearch from the source code and provide Vearch binary files for direct download and use. The tutorial will tell you how to use Vearch, and FAQ involve some common problems in the deployment or use process.
 
 In addition, the Wiki also contains documents on the architecture and design of Vearch, which respectively involve the architecture and design of master, router, partition server, and gamma. You can learn about the principles of Vearch's internal implementation through related documents.
 
