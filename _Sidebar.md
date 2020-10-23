@@ -8,7 +8,7 @@
 
 [Use tutorial](https://vearch.readthedocs.io/en/latest/)
 
-[FAQ](./FQA)
+[FAQ](./FAQ)
 
 ### Architecture and Design of Master
 
