@@ -10,7 +10,7 @@
 
 ### （2）Data description
 
-   	                                                            Table 1  Experimental data
+Table 1  Experimental data
 
 | dataset  | file size | dimension | nb base vector | nb query vector |
 | :------: | :-------: | :-------: | :------------: | :-------------: |
@@ -25,7 +25,7 @@
 
    	 3master + 5router + 1ps
 
-   	                                                            Table 2  Experimental machine configuration
+Table 2  Experimental machine configuration
 
 | type   |                      CPU                       | GPU type  | memory |
 | ------ | :--------------------------------------------: | :-------: | :----: |
@@ -43,7 +43,7 @@
 
    	 3master + 5router + 1ps
 
-   	                                                            Table 3  Experimental machine configuration 3
+Table 3  Experimental machine configuration 3
 
 | type   |                      CPU                      | GPU type | memory |
 | ------ | :-------------------------------------------: | :------: | :----: |
@@ -57,7 +57,7 @@
 
 ​        The machine used is configuration 1. The data set USES SIFT1M.When the IVFPQ model USES CPU operations, the retrieval_type in the build table is set to IVFPQ. When using a GPU operation, the retrieval_type in the table is set to GPU. Both operations recall the same. Test results are shown in the table below. Concurrent performance tests are shown in the following figure:
 
-   	                                          Table 4  SIFT1M concurrent experimental recall and performance
+Table 4  SIFT1M concurrent experimental recall and performance
 
 | ncen | nsub | nprobe | recall@1 | recall@10 | recall@100 | concurrene | cpu-QPS | cpu- tp99 | gpu-QPS | gpu-tp99 |
 | :--: | :--: | :----: | :------: | :-------: | :--------: | ---------- | ------- | :-------: | :-----: | :------: |
@@ -72,23 +72,21 @@
 | 256  |  32  |  100   |  0.9935  |     1     |     1      | 30         | 925     |    68     |  3786   |    12    |
 | 256  |  32  |  200   |  0.9936  |     1     |     1      | 30         | 475     |    93     |  3212   |    14    |
 
-![](./img/benchs/pic1.png)
+FIG.1  Line diagram of SIFT1M CPU concurrent experiments
 
-   	                                                FIG.1  Line diagram of SIFT1M CPU concurrent experiments
+![](./img/benchs/pic1.png)
 
 ​		It can be seen that for different parameters of this cluster, QPS is higher under 30 concurrent quantities. The optimal amount of concurrency may vary with different table parameters, different computer configurations, and different data volumes.
 
-![](./img/benchs/pic2.png)
+FIG.2  Line graph of SIFT1M GPU concurrent experiments
 
-​                                            FIG.2  Line graph of SIFT1M GPU concurrent experiments
+![](./img/benchs/pic2.png)
 
 ​		Similar to the result of CPU experiment, QPS is higher under 30 concurrent quantities.
 
-
-
 ​		The machine used is configuration 2. The data set uses SIFT1M. Use GPU computing. Retrieval_type in the build table is set to GPU. nsubvector = 64. Single search. The graph of test results is shown in the figure below. The detailed results are shown in the table below:
 
-​                                                 Table 5  Results of SIFT1M experiment Recall @1
+Table 5  Results of SIFT1M experiment Recall @1
 
 | **npr\ncen** |  **128**   |  **256**   |  **512**  | **1024**   | **2048**  |  **4096**  |  **8192**  | **16384**  |
 | :----------: | :--------: | :--------: | :-------: | ---------- | :-------: | :--------: | :--------: | :--------: |
@@ -103,7 +101,7 @@
 |   **100**    |   0.9928   |   0.9925   |  0.9925   | 0.9913     |  0.9905   |   0.9852   |   0.9783   | **0.9642** |
 |   **200**    |     -      |   0.9926   |  0.9925   | 0.9915     |  0.9931   |   0.9919   |   0.9885   |   0.9835   |
 
-​                                                           Table 6  QPS corresponding to the above table
+Table 6  QPS corresponding to the above table
 
 | **npr\ncen** | **128** | **256** | **512** | **1024** | **2048** | **4096** | **8192** | **16384** |
 | :----------: | :-----: | :-----: | :-----: | :------: | :------: | :------: | :------: | :-------: |
@@ -120,15 +118,13 @@
 
 ​		If the recall is greater than 96%, it is qualified. The bold type in the table indicates: '*ncentroids*' certain situation, the smallest  '*nprobe*'  when the recall exceeds 96%. Observing the bold font in '*QPS*' results, it is not difficult to find that when '*ncentroids*' is set at about 1024, '*QPS*' is larger.
 
+ FIG.3  Experimental graph of SIFT1M
+
 ![](./img/benchs/pic3.png)
-
-​                                                            FIG.3  Experimental graph of SIFT1M
-
-
 
 ​		The machine used is configuration 2. The dataset uses VGG1M. Use GPU computing. '*retrieval_type*' in the build table is set to GPU. '*nsubvector =64*', single search. The experimental results are shown in the graph below, and the detailed results are shown in the table below:
 
-​                                                     Table 7  VGG1M experimental recall@1 result
+Table 7  VGG1M experimental recall@1 result
 
 | **npr\ncen** |  **128**   |  **256**   |  **512**   |  **1024**  |  **2048**  |  **4096**  |  **8192**  | **16384**  |
 | :----------: | :--------: | :--------: | :--------: | :--------: | :--------: | :--------: | :--------: | :--------: |
@@ -143,7 +139,7 @@
 |   **100**    |   0.9899   |   0.9903   |   0.9895   |   0.9852   |   0.9787   |   0.9719   | **0.9657** |   0.9468   |
 |   **200**    |     -      |   0.9905   |    0.99    |   0.988    |   0.9877   |   0.9857   |   0.9786   | **0.9724** |
 
-​                                    Table 8 shows the corresponding single search QPS
+Table 8 shows the corresponding single search QPS
 
 | **npr\ncen** | **128** | **256** | **512** | **1024** | **2048** | **4096** | **8192** | **16384** |
 | ------------ | ------- | ------- | ------- | -------- | -------- | -------- | -------- | --------- |
@@ -160,15 +156,13 @@
 
 ​		If the recall is greater than 96%, it is qualified. The bold type in the table indicates: '*ncentroids*' certain situation, the smallest  '*nprobe*'  when the recall exceeds 96%. Observing the bold font in '*QPS*' results, it is not difficult to find that when '*ncentroids*' is set at about 1024, '*QPS*' is larger.
 
+Table 9  shows the corresponding single search QPS
+
 ![](./img/benchs/pic4.png)
-
-​                                              Table 9  shows the corresponding single search QPS
-
-
 
 ​		The machine used is configuration 2. The dataset uses SIFT10M. Use GPU computing. '*retrieval_type*' in the build table is set to GPU. '*nsubvector =64*', single search. The experimental results are shown in the graph below, and the detailed results are shown in the table below:
 
-​                                                            Table 8 Results of the SIFT10M data Recall @1
+Table 9 Results of the SIFT10M data Recall @1
 
 | **npr\ncen** |  **128**  |  **256**  |  **512**  | **1024**  | **2048**  | **4096**  | **8192**  | **16384** |
 | :----------: | :-------: | :-------: | :-------: | :-------: | :-------: | :-------: | :-------: | :-------: |
@@ -186,7 +180,7 @@
 
 Note;SR represents the proportion of the total data searched in the case of uniform data distribution.
 
-​                                                           Table 10 shows the QPS of a single search
+ Table 10 shows the QPS of a single search
 
 | **npr\ncen** | **128** | **256** | **512** | **1024** | **2048** | **4096** | **8192** | **16384** |
 | :----------: | :-----: | :-----: | :-----: | :------: | :------: | :------: | :------: | :-------: |
@@ -203,17 +197,17 @@ Note;SR represents the proportion of the total data searched in the case of unif
 
 ​        By observing QPS value, it is not difficult to find that when NCentroIDS is set to 2048, recall is relatively high and SR is between 2%-5%.The quantitative analysis based on the experimental results table is consistent with the qualitative analysis based on the graph.The reliability of the conclusion is guaranteed.
 
+FIG.5  Experimental result curve of SIFT10M
+
 ![](./img/benchs/pic5.png)
 
-​                                                    FIG.5  Experimental result curve of SIFT10M
+​                                                    
 
 ​		The picture shows that when '*ncentroids*' is 256, the recall rate is higher, but *'QPS'* is poor. When '*ncentroids*' is 2048 and 8192, the *'QPS'* difference is small, but when '*ncentroids*' is 2048, the recall rate is higher. Therefore, *'ncentroids =2048'* is better among the three values. Similarly, VGG10M data conforms to this rule.
 
-
-
 ​        The machine used is configuration 2. The dataset uses VGG10M. Use GPU computing. '*retrieval_type*' in the build table is set to GPU. '*nsubvector =64*', single search. The experimental results are shown in the graph below, and the detailed results are shown in the table below:
 
-​                                                            Table 11  VGG10M recall@1 results
+Table 11  VGG10M recall@1 results
 
 | **npr\ncen** |  **128**  |  **256**  |  **512**  | **1024**  | **2048**  | **4096**  | **8192**  | **16384** |
 | :----------: | :-------: | :-------: | :-------: | :-------: | :-------: | :-------: | :-------: | :-------: |
@@ -231,7 +225,7 @@ Note;SR represents the proportion of the total data searched in the case of unif
 
 Note;SR represents the proportion of the total data searched in the case of uniform data distribution.
 
-​                                                               Table 12 corresponding QPS results
+Table 12 corresponding QPS results
 
 | **npr\ncen** | **128** | **256** | **512** | **1024** | **2048** | **4096** | **8192** | **16384** |
 | :----------: | :-----: | :-----: | :-----: | :------: | :------: | :------: | :------: | :-------: |
@@ -248,11 +242,9 @@ Note;SR represents the proportion of the total data searched in the case of unif
 
 ​		If the recall rate is greater than 96%, it is qualified. The bold characters in the table are: The smallest '*nprobe*' when the recall rate exceeds 96% under certain conditions of '*ncentroids*'. Observing the bold font in QPS results, it is not difficult to find that when '*ncentroidcs' is set at about 2048, '*QPS*' is higher and SR is between 2%-5%. 
 
-![](./img/benchs/pic5.png)
+FIG. 6 Curve of VGG10 experimental results.
 
 ![](./img/benchs/pic6.png)
-
-​                                                   FIG. 6 Curve of VGG10 experimental results.
 
 ​    	We can see that. With other parameters remaining unchanged, when '*nprobe*' exceeds a certain value, its recall basically remains unchanged. Under the condition that other parameters remain unchanged, there is a certain linear relationship between *'nprobe'* and *'QPS'*, and '*QPS*' decreases with the increase of '*nprobe*'. Among the three values of '*ncentroid*'=256, 2048, and 8192, *'ncentroid'*=2048 has good recall rate and *'QPS'* effect.
 
@@ -260,7 +252,7 @@ Note;SR represents the proportion of the total data searched in the case of unif
 
 ​        The machine used is configuration 1. The data set USES SIFT1M. The concurrency is 50. The test results are as follows.
 
-​                                                      Table 13  Recall and performance test results
+Table 13  Recall and performance test results
 
 | nlinks | efCon | efSearch |  Time  | Memory | CPU  | recall@1 | recall@10 | recall@1   00 | recall@1   300 | QPS  | TP99  |
 | :----: | ----- | :------: | :----: | :----: | :--: | :------: | :-------: | :-----------: | :------------: | ---- | :---: |
@@ -291,7 +283,7 @@ Note;SR represents the proportion of the total data searched in the case of unif
 
 ​        The machine used is configuration 1. The data set uses SIFT1M. The concurrency value is 30. Test results are shown in the table below. The performance curve is as follows:
 
-​                                              Table 14  Experiments with a concurrency value of 30
+Table 14  Experiments with a concurrency value of 30
 
 | nlinks | efConstruction | efSearch | Recall@1 |   QPS   | tp99 |
 | :----: | :------------: | :------: | :------: | :-----: | :--: |
@@ -304,15 +296,15 @@ Note;SR represents the proportion of the total data searched in the case of unif
 |   32   |       40       |   256    |  0.991   | 1807.98 |  46  |
 |   32   |       40       |   512    |  0.9883  | 950.59  |  65  |
 
-![](./img/benchs/pic7.png)
+ FIG.7  Line diagram of performance test
 
-​                                                         FIG.7  Line diagram of performance test
+![](./img/benchs/pic7.png)                                
 
 ### 3）Evaluation of IVFFLAT models
 
 ​        The machine used is configuration 1. The data set uses SIFT1M. The concurrency value is 30. The test results are shown in the following table:
 
-​                                                                          Table 15  IVFFLAT test results
+Table 15  IVFFLAT test results
 
 | ncentroid | nprobe | recall@1 | recall@10 | recall@100 |   QPS   | tp99  |
 | :-------: | :----: | :------: | :-------: | :--------: | :-----: | :---: |
@@ -328,16 +320,14 @@ Note;SR represents the proportion of the total data searched in the case of unif
 
 The machine used is configuration 3. The data set uses SIFT10M. The concurrency value is 10. The test results are shown in the following table:
 
-​                                           Table 16 Parameters of IVFHNSWPQ/IVFHNSWOPQ
+Table 16 Parameters of IVFHNSWPQ/IVFHNSWOPQ
 
 |    Index     | metric_type | ncentroid | nsubvector | nlinks | efConstruction | efSearch | opq_nsubvector |
 | :----------: | :---------: | :-------: | :--------: | :----: | :------------: | :------: | :------------: |
 | IVF+HNSW+PQ  |     L2      |   65536   |     64     |   32   |      200       |    64    |       -        |
 | IVF+HNSW+OPQ |     L2      |   65536   |     64     |   32   |      200       |    64    |       64       |
 
-测试结果如下表：
-
-​                                                        Table 17 Result of IVFHNSWPQ/IVFHNSWOPQ
+Table 17 Result of IVFHNSWPQ/IVFHNSWOPQ
 
 | Index        | ncentroid | nprobe | recall@1 | recall@10 | recall@100 |   QPS   | tp99 |
 | ------------ | :-------: | :----: | :------: | :-------: | :--------: | :-----: | :--: |
@@ -365,7 +355,7 @@ The machine used is configuration 3. The data set uses SIFT10M. The concurrency 
 
 ​        Index build performance. Currently IVFFLAT is integrated into IVFPQ, so IVFFLAT has the same index build performance as IVFPQ.
 
-​                                                                      Table 18  Index build time
+Table 18  Index build time
 
 | model | parameter                    | time  | CPU utilization |
 | ----- | ---------------------------- | ----- | --------------- |
@@ -373,13 +363,15 @@ The machine used is configuration 3. The data set uses SIFT10M. The concurrency 
 | IVFPQ | ncentriod=256，nsubvector=32 | 3m26s | 100%            |
 | GPU   | ncentriod=256，nsubvector=32 | 4m22s | 100%            |
 
+FIG.8  The performance of each model is compared
+
 ![](./img/benchs/pic8.png)
 
-​                                                     FIG.8  The performance of each model is compared
+​                                                     
 
 ### （5）Comparative test between Vearch and Faiss
 
-​                                                        Table 19  Parameters used by each model
+Table 19  Parameters used by each model
 
 | **model**   | **ncentroids of 1M** | **ncentroids of 10M** | **nprobe of 1M** | **nprobe of 10M** | **nsubvector** | **links** | **efSearch** | **efConstruction** |
 | ----------- | -------------------- | --------------------- | ---------------- | ----------------- | -------------- | --------- | ------------ | ------------------ |
@@ -392,7 +384,7 @@ The machine used is configuration 3. The data set uses SIFT10M. The concurrency 
 | **Vearch**  | 1024                 | 2048                  | 40               | 80                | 64             |           |              |                    |
 
 
-​                                                                Table 20  Recall of VGG1M data
+Table 20  Recall of VGG1M data
 
 |  **model**  | **recall@1** | **recall@10** | **recall@100** |
 | :---------: | :----------: | :-----------: | :------------: |
@@ -404,7 +396,7 @@ The machine used is configuration 3. The data set uses SIFT10M. The concurrency 
 | **ivfhnsw** |    0.9652    |    0.9704     |     0.9705     |
 | **Vearch**  |    0.9651    |    0.9702     |     0.9703     |
 
-​                                                              Table 21  Recall of SIFT1M data
+Table 21  Recall of SIFT1M data
 
 |  **model**  | **recall@1** | **recall@10** | **recall@100** |
 | :---------: | :----------: | :-----------: | :------------: |
@@ -416,7 +408,7 @@ The machine used is configuration 3. The data set uses SIFT10M. The concurrency 
 | **ivfhnsw** |    0.9825    |    0.9896     |     0.9896     |
 | **Vearch**  |    0.9814    |    0.9902     |     0.9902     |
 
-​                                                               Table 22  Recall of VGG10M data
+Table 22  Recall of VGG10M data
 
 |  **model**  | **recall@1** | **recall@10** | **recall@100** |
 | :---------: | :----------: | :-----------: | :------------: |
@@ -428,7 +420,7 @@ The machine used is configuration 3. The data set uses SIFT10M. The concurrency 
 | **ivfhnsw** |    0.9617    |    0.9825     |     0.9829     |
 | **Vearch**  |    0.9649    |    0.9829     |     0.9832     |
 
-​                                                            Table 23  Recall of SIFT10M data
+Table 23  Recall of SIFT10M data
 
 |  **model**  | **recall@1** | **recall@10** | **recall@100** |
 | :---------: | :----------: | :-----------: | :------------: |
