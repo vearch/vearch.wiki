@@ -300,7 +300,7 @@ Table 14  Experiments with a concurrency value of 30
 
 ![](./img/benchs/pic7.png)                                
 
-### 3）Evaluation of IVFFLAT models
+### （3）Evaluation of IVFFLAT models
 
 ​        The machine used is configuration 1. The data set uses SIFT1M. The concurrency value is 30. The test results are shown in the following table:
 
@@ -316,7 +316,7 @@ Table 15  IVFFLAT test results
 |    256    |   50   |  0.9927  |  0.9999   |   0.9999   | 445.53  | 96ms  |
 |    256    |   60   |  0.9934  |   1.000   |   1.000    | 351.23  | 114ms |
 
-### (4）Evaluation of IVFHNSWPQ/IVFHNSWOPQ
+### （4）Evaluation of IVFHNSWPQ/IVFHNSWOPQ
 
 The machine used is configuration 3. The data set uses SIFT10M. The concurrency value is 10. The test results are shown in the following table:
 
@@ -349,7 +349,7 @@ Table 17 Result of IVFHNSWPQ/IVFHNSWOPQ
 | IVF+HNSW+OPQ |   65536   |  512   |  0.8788  |  0.9968   |   0.9968   | 281.12  | 50ms |
 | IVF+HNSW+OPQ |   65536   |  1024  |  0.8805  |  0.9995   |   0.9995   | 161.56  | 82ms |
 
-### （4）Model performance comparisons in Vearch
+### （５）Model performance comparisons in Vearch
 
 ​        The machine used is configuration 1.  SIFT1M data. The parameters of each model are shown in Table 4, Table 14 and Table 15.
 
@@ -369,7 +369,7 @@ FIG.8  The performance of each model is compared
 
 ​                                                     
 
-### （5）Comparative test between Vearch and Faiss
+### （６）Comparative test between Vearch and Faiss
 
 Table 19  Parameters used by each model
 
