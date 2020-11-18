@@ -1,6 +1,6 @@
 # Vearch Recall Evaluation
 
-[TOC]
+
 
 ## 1. Data set description
 

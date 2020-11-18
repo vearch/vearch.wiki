@@ -1,6 +1,6 @@
 # Vearch-QA
 
-[TOC]
+
 
 ## 1. Compile, deploy issues
 
