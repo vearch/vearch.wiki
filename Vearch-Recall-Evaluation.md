@@ -1,14 +1,16 @@
 # Vearch Recall Evaluation
 
+[TOC]
+
 ## 1. Data set description
 
-### （1）Download the data
+### (1) Download the data
 
 ​    SIFT data：http://corpus-texmex.irisa.fr/
 
 ​    VGG data：Obtained by using deep learning model VGG.
 
-### （2）Data description
+### (2) Data description
 
 Table 1  Experimental data
 
@@ -51,9 +53,9 @@ Table 3  Experimental machine configuration 3
 | router | 8C Intel(R) Xeon(R) CPU E5-2698 v3 @  2.30GHz |    -     |  16G   |
 | ps     | 8C Intel(R) Xeon(R) CPU E5-2698 v4 @ 2.20GHz  |    -     |  16G   |
 
-## 三. Evaluting results
+## 3. Evaluting results
 
-### （1）Evaluation of IVFPQ models
+### (1) Evaluation of IVFPQ models
 
 ​        The machine used is configuration 1. The data set USES SIFT1M.When the IVFPQ model USES CPU operations, the retrieval_type in the build table is set to IVFPQ. When using a GPU operation, the retrieval_type in the table is set to GPU. Both operations recall the same. Test results are shown in the table below. Concurrent performance tests are shown in the following figure:
 
@@ -120,7 +122,7 @@ Table 6  QPS corresponding to the above table
 
  FIG.3  Experimental graph of SIFT1M
 
-![](./img/benchs/pic3.png)
+<img src="./img/benchs/pic3.png" style="zoom:67%;" />
 
 ​		The machine used is configuration 2. The dataset uses VGG1M. Use GPU computing. '*retrieval_type*' in the build table is set to GPU. '*nsubvector =64*', single search. The experimental results are shown in the graph below, and the detailed results are shown in the table below:
 
@@ -158,7 +160,7 @@ Table 8 shows the corresponding single search QPS
 
 Table 9  shows the corresponding single search QPS
 
-![](./img/benchs/pic4.png)
+<img src="./img/benchs/pic4.png" style="zoom:67%;" />
 
 ​		The machine used is configuration 2. The dataset uses SIFT10M. Use GPU computing. '*retrieval_type*' in the build table is set to GPU. '*nsubvector =64*', single search. The experimental results are shown in the graph below, and the detailed results are shown in the table below:
 
@@ -199,7 +201,7 @@ Note;SR represents the proportion of the total data searched in the case of unif
 
 FIG.5  Experimental result curve of SIFT10M
 
-![](./img/benchs/pic5.png)
+<img src="./img/benchs/pic5.png" style="zoom:67%;" />
 
 ​                                                    
 
@@ -244,11 +246,11 @@ Table 12 corresponding QPS results
 
 FIG. 6 Curve of VGG10 experimental results.
 
-![](./img/benchs/pic6.png)
+<img src="./img/benchs/pic6.png" style="zoom:67%;" />
 
 ​    	We can see that. With other parameters remaining unchanged, when '*nprobe*' exceeds a certain value, its recall basically remains unchanged. Under the condition that other parameters remain unchanged, there is a certain linear relationship between *'nprobe'* and *'QPS'*, and '*QPS*' decreases with the increase of '*nprobe*'. Among the three values of '*ncentroid*'=256, 2048, and 8192, *'ncentroid'*=2048 has good recall rate and *'QPS'* effect.
 
-### （2）A evaluate of the HNSW model for Vearch
+### (2) A evaluate of the HNSW model for Vearch
 
 ​        The machine used is configuration 1. The data set USES SIFT1M. The concurrency is 50. The test results are as follows.
 
@@ -300,7 +302,7 @@ Table 14  Experiments with a concurrency value of 30
 
 ![](./img/benchs/pic7.png)                                
 
-### （3）Evaluation of IVFFLAT models
+### (3) Evaluation of IVFFLAT models
 
 ​        The machine used is configuration 1. The data set uses SIFT1M. The concurrency value is 30. The test results are shown in the following table:
 
@@ -316,7 +318,7 @@ Table 15  IVFFLAT test results
 |    256    |   50   |  0.9927  |  0.9999   |   0.9999   | 445.53  | 96ms  |
 |    256    |   60   |  0.9934  |   1.000   |   1.000    | 351.23  | 114ms |
 
-### （4）Evaluation of IVFHNSWPQ/IVFHNSWOPQ
+### (4) Evaluation of IVFHNSWPQ/IVFHNSWOPQ
 
 The machine used is configuration 3. The data set uses SIFT10M. The concurrency value is 10. The test results are shown in the following table:
 
@@ -349,7 +351,7 @@ Table 17 Result of IVFHNSWPQ/IVFHNSWOPQ
 | IVF+HNSW+OPQ |   65536   |  512   |  0.8788  |  0.9968   |   0.9968   | 281.12  | 50ms |
 | IVF+HNSW+OPQ |   65536   |  1024  |  0.8805  |  0.9995   |   0.9995   | 161.56  | 82ms |
 
-### （５）Model performance comparisons in Vearch
+### (5) Model performance comparisons in Vearch
 
 ​        The machine used is configuration 1.  SIFT1M data. The parameters of each model are shown in Table 4, Table 14 and Table 15.
 
@@ -369,7 +371,7 @@ FIG.8  The performance of each model is compared
 
 ​                                                     
 
-### （６）Comparative test between Vearch and Faiss
+### (６) Comparative test between Vearch and Faiss
 
 Table 19  Parameters used by each model
 

@@ -2,15 +2,17 @@
 
 # Vearch召回评测
 
+[TOC]
+
 ## 一、数据集描述
 
-### （1）下载数据
+### (1) 下载数据
 
 ​    SIFT数据：http://corpus-texmex.irisa.fr/
 
 ​    VGG数据：使用深度学习模型vgg获得
 
-### （2）数据描述
+### (2) 数据描述
 
 表1  实验数据
 
@@ -38,7 +40,7 @@
 
 ​		1master + 1router + 1ps布置在同一台机器上，性能：56C、256G、Intel(R) Xeon(R) CPU E5-2680 v4 @2.40GHz，显卡数量及型号：4张 Tesla P40。
 
-​	配置3：
+​	    配置3：
 
 	 3master + 5router + 1ps
 
@@ -51,7 +53,7 @@
 
 ## 三、评测结果
 
-### （1）IVFPQ模型的评测
+### (1) IVFPQ模型的评测
 
 ​		使用的机器为配置1，数据集使用的是SIFT1M，ivfpq使用CPU计算时，建表中retrieval_type设为IVFPQ，使用GPU计算时，建表中retrieval_type设为GPU，两种计算方式召回相同，测试结果如下表，并发性能测试如下图所示：
 
@@ -117,7 +119,7 @@
 
 图3  SIFT1M实验曲线图
 
-![](./img/benchs/pic3.png)
+<img src="./img/benchs/pic3.png" style="zoom:67%;" />
 
 ​    
 
@@ -156,7 +158,9 @@
 
 图4  VGG1M实验曲线
 
-![](./img/benchs/pic4.png)        
+<img src="./img/benchs/pic4.png" style="zoom:67%;" />
+
+​        
 
 
 ​		使用的机器为配置2，数据集使用的是SIFT10M，使用GPU计算，建表中retrieval_type设为GPU，nsubvector=64，单条搜索，测试结果如下表，曲线图如下图所示：
@@ -196,10 +200,10 @@
 
 图5  SIFT10M实验结果曲线
 
-![](./img/benchs/pic5.png)
+<img src="./img/benchs/pic5.png" style="zoom:67%;" />
 
 
-​		图片中显示，当ncentroids为256时，召回率较高，但QPS较差。当ncentroids为2048和8192时，QPS差异较小，但ncentroids为2048时，召回率较高。对于图像中的3条召回曲线（3条实线），截取3条曲线中的recall=0.95的点，这三点A、B、C对应QPS中B点的QPS较大，因此，ncentroids为256、2048和8196中2048较好。类似地，VGG10M数据也符合这个规则。
+​		图片中显示，当ncentroids为256时，召回率较高，但QPS较差。当ncentroids为2048和8192时，QPS差异较小，但ncentroids为2048时，召回率较高。对于图像中的3条召回曲线(3条实线)，截取3条曲线中的recall=0.95的点，这三点A、B、C对应QPS中B点的QPS较大，因此，ncentroids为256、2048和8196中2048较好。类似地，VGG10M数据也符合这个规则。
 
 ​		使用的机器为配置2，数据集使用的是VGG10M，使用GPU计算，建表中retrieval_type设为GPU，nsubvector=64，单条搜索，测试结果如下表，曲线图如下图所示：
 
@@ -238,12 +242,12 @@
 
 图6  VGG10实验结果曲线图
 
-![](./img/benchs/pic6.png)
+<img src="./img/benchs/pic6.png" style="zoom:67%;" />
 
 
 ​    	我们可以看到，在其他参数保持不变的情况下，当nprobe超过一定值时，其recall基本保持不变。在其他参数一定条件下，nprobe与QPS呈一定的线性关系，且QPS随nprobe的增大而减小。在256、2048、8192三个ncentroid值中，2048 ncentroid的召回率和QPS效果较好。
 
-### （2）Vearch的HNSW模型的评测
+### (2) HNSW模型的评测
 
 ​		使用的机器为配置1，数据集使用的是SIFT1M，并发量为50，测试结果如下。
 
@@ -293,8 +297,8 @@
 
 ![](./img/benchs/pic7.png)
 
-   	                                                                                
-### （3）IVFFLAT模型的评测
+
+### (3) IVFFLAT模型的评测
 
 ​    	使用的机器为配置1，数据集使用的是SIFT1M，并发量为30，测试结果如下表：
 
@@ -309,7 +313,7 @@
 |    256    |   50   |  0.9927  |  0.9999   |   0.9999   | 445.53  | 96ms  |
 |    256    |   60   |  0.9934  |   1.000   |   1.000    | 351.23  | 114ms |
 
-### (4）IVFHNSWPQ/IVFHNSWOPQ模型的评测
+### (4) IVFHNSWPQ/IVFHNSWOPQ模型的评测
 
 使用的机器为配置3，数据集使用的是SIFT10M，并发量为10，测试结果如下表：
 
@@ -359,8 +363,8 @@
 
 ![](./img/benchs/pic8.png)
 
-   	                                                                                
-### （6） Vearch和Faiss对比实验结果
+
+### (6) Vearch和Faiss对比实验结果
 
 表19  各模型使用的参数
 | **model**   | **ncentroids of 1M** | **ncentroids of 10M** | **nprobe of 1M** | **nprobe of 10M** | **nsubvector** | **links** | **efSearch** | **efConstruction** |
