@@ -85,7 +85,7 @@ BINARYIVF同IVFFLAT一样，但是处理的是二进制数据，计算距离的�
 
 #### IVFPQ
 
-IVFPQ 先进行 IVF 索引聚类，再利用PQ（Product Quantization，乘积量化）对向量做乘积量化，因为PQ进行了压缩量化，其索引文件比较小对应的也会带来精度损失。现在IVFPQ可以与HNSW和OPQ组合使用，具体使用方式可以参考（https://vearch.readthedocs.io/zh_CN/latest/use_op/op_space.html#id2）。其中OPQ会优化PQ量化的效果，能够有效的提高召回效果。组合HNSW适合单机数据量较大，需要设置比较大的ncentroids效果会更好一点。
+IVFPQ 先进行 IVF 索引聚类，再利用PQ（Product Quantization，乘积量化）对向量做乘积量化，因为PQ进行了压缩量化，其索引文件比较小对应的也会带来精度损失。现在IVFPQ可以与HNSW和OPQ组合使用，具体使用方式可以参考 https://vearch.readthedocs.io/zh_CN/latest/use_op/op_space.html#id2  。其中OPQ会优化PQ量化的效果，能够有效的提高召回效果。组合HNSW适合单机数据量较大，需要设置比较大的ncentroids效果会更好一点。
 
 - 建索引参数
 
