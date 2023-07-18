@@ -5,13 +5,13 @@
 ## **1、Installation dependencies**
 
 ```powershell
-CentOS, Ubuntu and Mac OS are all OK (recommend CentOS >= 7.2)，cmake required
+CentOS, Ubuntu and macOS are all OK (recommend CentOS >= 7.2)，cmake required
 Go >= 1.11.2 required
-Gcc >= 5 required
+gcc >= 5 required
 Faiss >= v1.6.3
 RocksDB == 6.2.2 
 swig >= 3 (optional, just for python sdk) 
-CUDA >= 9.0, if you want GPU support.
+CUDA >= 9.2, if you want GPU support.
 ```
 
 ```powershell
