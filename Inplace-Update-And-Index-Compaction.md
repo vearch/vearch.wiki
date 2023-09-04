@@ -7,9 +7,9 @@ Generally, update is implemented through delete+add, and delete is just marking 
 1. For fixed-length data, directly overwrite the old value with the new value;
 2. For variable length data, mark the old value as invalid, add new value, and do compaction regularly to clean up invalid old value
 
-# Implementation in Profile
+# Implementation in Table
 
-Profile includes fixed-length fields, such as Int, Long, Double, etc., and variable-length fields such as string.
+Table includes fixed-length fields, such as Int, Long, Double, etc., and variable-length fields such as string.
 
 * When a fixed-length field is updated, the new value is directly copied to the field storage address, overwriting the old value.
 * If the string field is updated, there are two situations
