@@ -28,7 +28,7 @@
 
 [Raw Vector Storage](./Raw-Vector-Storage) 
 
-[Profile Detailed Design](./Profile-Detailed-Design)  
+[Table Detailed Design](./Table-Detailed-Design)  
 
 [Range Index Detailed Design](./Range-Index-Detailed-Design)  
 
@@ -70,7 +70,7 @@
 
 [原始特征向量存储](./原始特征向量存储)
 
-[Profile详细设计](./Profile详细设计)
+[Table详细设计](./Table详细设计)
 
 [范围索引实现原理](./范围索引实现原理)
 
