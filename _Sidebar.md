@@ -38,6 +38,8 @@
 
 [Hnsw Real-time Index Detailed Design](./Hnsw-Real-time-Index-Detailed-Design)
 
+[GPU Index Architecture](./GPU-Index-Architecture)
+
 ### Benchmarks and Typical use cases
 
 [benchmarks](./Vearch-Recall-Evaluation)
@@ -79,6 +81,8 @@
 [索引Inplace-update和Compaction](./Inplace-update和索引Compaction)
 
 [Hnsw实时索引详细设计](./Hnsw实时索引详细设计)
+
+[GPU索引架构](./GPU-Index-Architecture-ZH)
 
 ### 评测和典型用例
 
