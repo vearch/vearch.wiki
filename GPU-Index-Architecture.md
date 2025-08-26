@@ -600,13 +600,13 @@ for (auto &resource : resources_) {
 2. **Multi-Index Type Support**: Now supports both IVFPQ and IVFFLAT GPU index types simultaneously
 3. **Code Reuse**: Reduced duplicate code through templates and inheritance, improving maintainability
 4. **Unified Search Interface**: `CommonSearch` method provides unified search logic with filter and reranking support
-5. **Index Type Renaming**: Split "GPU" index type into "GPUIVFPQ" and "GPUIVFFLAT" for clearer functionality expression
+5. **Index Type Renaming**: Split "GPU" index type into "GPU_IVFPQ" and "GPUIVF_FLAT" for clearer functionality expression
 
 ### Migration Guide
 
 #### Index Type Updates
-- Old `"GPU"` index type has been renamed to `"GPUIVFPQ"`
-- New `"GPUIVFFLAT"` index type added for high-precision search
+- Old `"GPU"` index type has been renamed to `"GPU_IVFPQ"`
+- New `"GPUIVF_FLAT"` index type added for high-precision search
 
 #### Python SDK Updates
 ```python
@@ -614,7 +614,7 @@ for (auto &resource : resources_) {
 IndexType.GPU_IVFPQ = "GPU"
 
 # New way
-IndexType.GPU_IVFPQ = "GPUIVFPQ"
+IndexType.GPU_IVFPQ = "GPU_IVFPQ"
 ```
 
 ## Dependencies
