@@ -2,56 +2,138 @@
 
 ## Overview
 
-Vearch's GPU index implementation provides high-performance vector search capabilities using GPU acceleration. The architecture consists of two main components:
+Vearch's GPU index implementation provides high-performance vector search capabilities using GPU acceleration. The architecture features a modular design with the following core components:
 
-1. **GPU Index Cloner** (`gamma_gpu_cloner.*`) - Handles CPU-GPU index conversion and multi-GPU sharding
-2. **GPU IVFPQ Index** (`gamma_index_ivfpq_gpu.*`) - Main GPU-accelerated IVFPQ index implementation
+1. **GPU Index Base Architecture** (`gamma_gpu_index_base.h`, `gamma_gpu_search_base.h`) - Provides common GPU index base classes and search framework
+2. **GPU Index Cloner** (`gamma_gpu_cloner.*`) - Handles CPU-GPU index conversion and multi-GPU sharding for both IVFPQ and IVFFLAT
+3. **GPU IVFPQ Index** (`gamma_index_ivfpq_gpu.*`) - GPU-accelerated IVFPQ index implementation
+4. **GPU IVFFLAT Index** (`gamma_index_ivfflat_gpu.*`) - GPU-accelerated IVFFLAT index implementation
 
 ## Architecture Diagram
 
 ```mermaid
 graph TB
     subgraph "CPU Side"
-        A[GammaIVFPQIndex<br/>CPU Index] --> B[GammaToGpuClonerMultiple]
-        C[Search Request] --> D[GPUItem Queue]
+        A[GammaIVFPQIndex<br/>CPU IVFPQ Index] --> B[GammaToGpuClonerMultiple]
+        A1[GammaIndexIVFFlat<br/>CPU IVFFLAT Index] --> B
+        C[Search Request] --> D[GPUSearchItem Queue]
+    end
+    
+    subgraph "GPU Base Architecture"
+        E[GammaGPUIndexBase<br/>GPU Index Base]
+        F[GammaGPUSearchBase<br/>GPU Search Base]
+        E --> F
     end
     
     subgraph "GPU Cloner Layer"
-        B --> E[GPU Resource Manager]
-        B --> F[Index Sharding]
-        F --> G[GPU Device 0]
-        F --> H[GPU Device 1]
-        F --> I[GPU Device N]
+        B --> G[GPU Resource Manager]
+        B --> H[Index Sharding]
+        H --> I[GPU Device 0]
+        H --> J[GPU Device 1]
+        H --> K[GPU Device N]
+    end
+    
+    subgraph "GPU Index Implementation"
+        F --> L[GammaIVFPQGPUIndex]
+        F --> M[GammaIVFFlatGPUIndex]
+        L --> N[IVFPQ GPU Search<br/>Supports Reranking]
+        M --> O[IVFFLAT GPU Search<br/>High Precision]
     end
     
     subgraph "GPU Search Engine"
-        D --> J[GPU Thread Pool]
-        J --> K[Batch Processing]
-        K --> L[Faiss GPU Search]
-        L --> M[Result Collection]
-        G --> L
-        H --> L
-        I --> L
+        D --> P[GPU Thread Pool]
+        P --> Q[Batch Processing]
+        Q --> R[Faiss GPU Search]
+        R --> S[Result Collection]
+        I --> R
+        J --> R
+        K --> R
     end
     
     subgraph "Results"
-        M --> N[Reranking<br/>Optional]
-        N --> O[Final Results]
+        S --> T[Filter Application]
+        T --> U[Reranking<br/>IVFPQ Optional]
+        U --> V[Final Results]
     end
     
     style A fill:#e1f5fe
-    style G fill:#c8e6c9
-    style H fill:#c8e6c9
+    style A1 fill:#e1f5fe
+    style E fill:#f3e5f5
+    style F fill:#f3e5f5
     style I fill:#c8e6c9
-    style O fill:#fff3e0
+    style J fill:#c8e6c9
+    style K fill:#c8e6c9
+    style V fill:#fff3e0
 ```
 
 ## Core Components
 
-### 1. GPU Index Cloner (`gamma_gpu_cloner.*`)
+### 1. GPU Index Base Architecture
+
+#### GPU Index Base Class (`gamma_gpu_index_base.h`)
+
+Provides common base functionality for all GPU indexes:
+
+```cpp
+// Base class for GPU search items
+class GPUSearchItem {
+ public:
+  GPUSearchItem(int n, const float *x, int k, float *dis, long *label, int nprobe);
+  void Notify();        // Signal completion
+  int WaitForDone();    // Wait for completion
+  
+  // Search parameters
+  int n_, k_, nprobe_;
+  const float *x_;
+  float *dis_;
+  long *label_;
+};
+
+// Base GPU retrieval parameters
+class GPURetrievalParametersBase : public RetrievalParameters {
+ public:
+  int Nprobe() const;
+  void SetNprobe(int nprobe);
+};
+
+// GPU index base class template
+template <typename CPUIndexType>
+class GammaGPUIndexBase : public IndexModel {
+ protected:
+  virtual faiss::Index *CreateGPUIndex() = 0;
+  virtual int CreateSearchThread() = 0;
+  virtual int GPUThread() = 0;
+  
+  // GPU resource management
+  std::vector<StandardGpuResources *> resources_;
+  moodycamel::BlockingConcurrentQueue<GPUSearchItem *> search_queue_;
+};
+```
+
+#### GPU Search Base Class (`gamma_gpu_search_base.h`)
+
+Provides common search functionality with filter support:
+
+```cpp
+template <typename CPUIndexType, typename GPURetrievalParamsType>
+class GammaGPUSearchBase : public GammaGPUIndexBase<CPUIndexType> {
+ protected:
+  // Common search implementation with filter and rerank support
+  int CommonSearch(RetrievalContext *retrieval_context, int n, const uint8_t *x,
+                   int k, float *distances, long *labels, int default_nprobe,
+                   size_t nlist, bool enable_rerank = false);
+  
+  // Abstract methods to be implemented by derived classes
+  virtual GPURetrievalParamsType *CreateDefaultRetrievalParams(int default_nprobe) = 0;
+  virtual int GetRecallNum(GPURetrievalParamsType *params, int k, bool enable_rerank) = 0;
+  virtual int GetNprobe(GPURetrievalParamsType *params, int default_nprobe, size_t nlist) = 0;
+};
+```
+
+### 2. GPU Index Cloner (`gamma_gpu_cloner.*`)
 
 #### Purpose
-Converts CPU-based IVFPQ indexes to GPU format and handles multi-GPU distribution.
+Converts CPU-based indexes to GPU format and handles multi-GPU distribution. Now supports both IVFPQ and IVFFLAT index types.
 
 #### Key Classes
 
@@ -61,47 +143,120 @@ struct GammaToGpuCloner : faiss::Cloner, GpuClonerOptions {
     StandardGpuResources *resources;
     int device;
     Index *clone_Index(const Index *index) override;
+    Index *clone_Index(const GammaIVFPQIndex *index);      // IVFPQ specific
+    Index *clone_Index(const GammaIndexIVFFlat *index);    // IVFFLAT specific
 };
 
 // CPU to GPU conversion for multiple devices
 struct GammaToGpuClonerMultiple : faiss::Cloner, GpuMultipleClonerOptions {
     std::vector<GammaToGpuCloner> sub_cloners;
+    
+    // IVFPQ related methods
     Index *clone_Index(const GammaIVFPQIndex *index);
     void copy_ivf_shard(const GammaIVFPQIndex *index_ivf, IndexIVF *idx2, long n, long i);
+    Index *clone_Index_to_shards(const GammaIVFPQIndex *index);
+    
+    // IVFFLAT related methods
+    Index *clone_Index(const GammaIndexIVFFlat *index);
+    void copy_ivf_shard(const GammaIndexIVFFlat *index_ivf, IndexIVF *idx2, long n, long i);
+    Index *clone_Index_to_shards(const GammaIndexIVFFlat *index);
 };
+
+// Supported conversion functions
+faiss::Index *gamma_index_cpu_to_gpu(StandardGpuResources *resources,
+                                     int device, const GammaIVFPQIndex *index,
+                                     const GpuClonerOptions *options = nullptr);
+
+faiss::Index *gamma_index_cpu_to_gpu(StandardGpuResources *resources,
+                                     int device, const GammaIndexIVFFlat *index,
+                                     const GpuClonerOptions *options = nullptr);
+
+faiss::Index *gamma_index_cpu_to_gpu_multiple(
+    std::vector<StandardGpuResources *> &resources, std::vector<int> &devices,
+    const GammaIVFPQIndex *index,
+    const GpuMultipleClonerOptions *options = nullptr);
+
+faiss::Index *gamma_index_cpu_to_gpu_multiple(
+    std::vector<StandardGpuResources *> &resources, std::vector<int> &devices,
+    const GammaIndexIVFFlat *index,
+    const GpuMultipleClonerOptions *options = nullptr);
 ```
 
 #### Sharding Strategy
 - **Element Range Sharding** (`SUBSET_TYPE_ELEMENT_RANGE`): Distributes vectors by ID ranges
 - **Modulo Sharding** (`SUBSET_TYPE_ID_MOD`): Distributes vectors using modulo operation
 
-### 2. GPU IVFPQ Index (`gamma_index_ivfpq_gpu.*`)
+### 3. GPU IVFPQ Index (`gamma_index_ivfpq_gpu.*`)
 
 #### Purpose
-Main GPU-accelerated index providing high-performance vector search with async processing.
+GPU-accelerated IVFPQ index providing high-performance vector search with async processing and reranking support.
 
 #### Key Classes
 
 ```cpp
-class GammaIVFPQGPUIndex : public IndexModel {
-public:
-    // Core methods
-    Status Init(const std::string &model_parameters, int training_threshold);
-    int Search(RetrievalContext *retrieval_context, int n, const uint8_t *x,
-               int k, float *distances, int64_t *labels);
-    int Indexing() override;
-    
-private:
-    // GPU processing
-    int GPUThread();
-    faiss::Index *CreateGPUIndex();
-    
-    // Multi-GPU resources
-    std::vector<faiss::gpu::StandardGpuResources *> resources_;
-    std::vector<std::thread> gpu_threads_;
-    
-    // Async queue for search requests
-    moodycamel::BlockingConcurrentQueue<GPUItem *> id_queue_;
+class GPURetrievalParameters : public GPURetrievalParametersBase {
+ public:
+  int RecallNum();
+  void SetRecallNum(int recall_num);
+  
+ private:
+  int recall_num_;  // Recall number for reranking support
+};
+
+class GammaIVFPQGPUIndex 
+    : public GammaGPUSearchBase<GammaIVFPQIndex, GPURetrievalParameters> {
+ public:
+  Status Init(const std::string &model_parameters, int training_threshold) override;
+  int Search(RetrievalContext *retrieval_context, int n, const uint8_t *x,
+             int k, float *distances, int64_t *labels);
+  
+ protected:
+  // Implement base class abstract methods
+  faiss::Index *CreateGPUIndex() override;
+  int CreateSearchThread() override;
+  int GPUThread() override;
+  
+  // Implement search base abstract methods
+  GPURetrievalParameters *CreateDefaultRetrievalParams(int default_nprobe) override;
+  int GetRecallNum(GPURetrievalParameters *params, int k, bool enable_rerank) override;
+  int GetNprobe(GPURetrievalParameters *params, int default_nprobe, size_t nlist) override;
+};
+```
+
+### 4. GPU IVFFLAT Index (`gamma_index_ivfflat_gpu.*`)
+
+#### Purpose
+GPU-accelerated IVFFLAT index providing high-precision vector search with better accuracy than IVFPQ.
+
+#### Key Classes
+
+```cpp
+class IVFFlatGPURetrievalParameters : public GPURetrievalParametersBase {
+ public:
+  bool ParallelOnQueries() const;
+  void SetParallelOnQueries(bool parallel_on_queries);
+  
+ private:
+  bool parallel_on_queries_;  // Whether to parallelize across queries
+};
+
+class GammaIVFFlatGPUIndex
+    : public GammaGPUSearchBase<GammaIndexIVFFlat, IVFFlatGPURetrievalParameters> {
+ public:
+  Status Init(const std::string &model_parameters, int training_threshold) override;
+  int Search(RetrievalContext *retrieval_context, int n, const uint8_t *x,
+             int k, float *distances, long *labels);
+  
+ protected:
+  // Implement base class abstract methods
+  faiss::Index *CreateGPUIndex() override;
+  int CreateSearchThread() override;
+  int GPUThread() override;
+  
+  // Implement search base abstract methods  
+  IVFFlatGPURetrievalParameters *CreateDefaultRetrievalParams(int default_nprobe) override;
+  int GetRecallNum(IVFFlatGPURetrievalParameters *params, int k, bool enable_rerank) override;
+  int GetNprobe(IVFFlatGPURetrievalParameters *params, int default_nprobe, size_t nlist) override;
 };
 ```
 
@@ -113,36 +268,38 @@ private:
 sequenceDiagram
     participant Client
     participant GammaIVFPQGPUIndex
-    participant GPUItem
+    participant GPUSearchItem
     participant GPUThread
     participant FaissGPU
     
     Client->>GammaIVFPQGPUIndex: Search(n, x, k, distances, labels)
-    GammaIVFPQGPUIndex->>GPUItem: Create search item
-    GammaIVFPQGPUIndex->>GPUItem: Put in queue
+    GammaIVFPQGPUIndex->>GammaIVFPQGPUIndex: CommonSearch() common search logic
+    GammaIVFPQGPUIndex->>GPUSearchItem: Create search item
+    GammaIVFPQGPUIndex->>GPUSearchItem: Put in search_queue_
     
     loop GPU Processing
-        GPUThread->>GPUItem: Take from queue
+        GPUThread->>GPUSearchItem: Take from queue
         GPUThread->>FaissGPU: Batch search
         FaissGPU-->>GPUThread: Results
-        GPUThread->>GPUItem: Notify completion
+        GPUThread->>GPUSearchItem: Notify() completion
     end
     
-    GPUItem-->>GammaIVFPQGPUIndex: Wait for completion
-    GammaIVFPQGPUIndex-->>Client: Return results
+    GPUSearchItem-->>GammaIVFPQGPUIndex: WaitForDone() wait for completion
+    GammaIVFPQGPUIndex->>GammaIVFPQGPUIndex: ApplyFiltersAndCompute() apply filters
+    GammaIVFPQGPUIndex-->>Client: Return final results
 ```
 
-### 2. GPUItem Class
+### 2. GPUSearchItem Class
 
-The `GPUItem` class encapsulates search requests for async processing:
+The `GPUSearchItem` class encapsulates search requests for async processing:
 
 ```cpp
-class GPUItem {
+class GPUSearchItem {
 public:
-    GPUItem(int n, const float *x, int k, float *dis, long *label, int nprobe);
+    GPUSearchItem(int n, const float *x, int k, float *dis, long *label, int nprobe);
     
-    void Notify();  // Signal completion
-    void Wait();    // Wait for completion
+    void Notify();        // Signal completion
+    int WaitForDone();    // Wait for completion
     
     // Search parameters
     int n_, k_, nprobe_;
@@ -161,6 +318,7 @@ private:
 
 ### Model Parameters (JSON)
 
+#### IVFPQ Model Parameters
 ```json
 {
     "ncentroids": 256,      // Number of clusters (IVF centroids)
@@ -170,13 +328,34 @@ private:
 }
 ```
 
+#### IVFFLAT Model Parameters
+```json
+{
+    "ncentroids": 2048,     // Number of clusters (IVF centroids)
+    "nprobe": 80,           // Default search clusters
+    "metric_type": "L2",    // Distance metric: "L2" or "InnerProduct"
+    "bucket_init_size": 1000,    // Initial bucket size
+    "bucket_max_size": 1000000   // Maximum bucket size
+}
+```
+
 ### Retrieval Parameters (JSON)
 
+#### IVFPQ Retrieval Parameters
 ```json
 {
     "nprobe": 80,           // Number of clusters to search
-    "recall_num": 100,      // Number of candidates to recall
+    "recall_num": 100,      // Number of candidates to recall (supports reranking)
     "metric_type": "L2"     // Distance metric
+}
+```
+
+#### IVFFLAT Retrieval Parameters
+```json
+{
+    "nprobe": 80,               // Number of clusters to search
+    "parallel_on_queries": true, // Whether to parallelize across queries
+    "metric_type": "L2"         // Distance metric
 }
 ```
 
@@ -220,8 +399,9 @@ options.shard_type = 1;                       // Modulo sharding
 
 ### 1. Basic Index Creation
 
+#### IVFPQ GPU Index
 ```cpp
-// Initialize GPU index
+// Initialize IVFPQ GPU index
 GammaIVFPQGPUIndex gpu_index;
 std::string model_params = R"({
     "ncentroids": 256,
@@ -233,10 +413,26 @@ std::string model_params = R"({
 Status status = gpu_index.Init(model_params, 10000);
 ```
 
+#### IVFFLAT GPU Index
+```cpp
+// Initialize IVFFLAT GPU index
+GammaIVFFlatGPUIndex gpu_index;
+std::string model_params = R"({
+    "ncentroids": 2048,
+    "nprobe": 80,
+    "metric_type": "L2",
+    "bucket_init_size": 1000,
+    "bucket_max_size": 1000000
+})";
+
+Status status = gpu_index.Init(model_params, 50000);
+```
+
 ### 2. Search with Custom Parameters
 
+#### IVFPQ Search (with reranking support)
 ```cpp
-// Create retrieval parameters
+// Create IVFPQ retrieval parameters
 std::string search_params = R"({
     "nprobe": 80,
     "recall_num": 100,
@@ -259,10 +455,29 @@ int result = gpu_index.Search(
 );
 ```
 
+#### IVFFLAT Search (high precision)
+```cpp
+// Create IVFFLAT retrieval parameters
+std::string search_params = R"({
+    "nprobe": 80,
+    "parallel_on_queries": true,
+    "metric_type": "L2"
+})";
+
+RetrievalParameters *params = gpu_index.Parse(search_params);
+
+// Perform search (returns exact results directly, no reranking needed)
+int result = gpu_index.Search(
+    retrieval_context, n, query_vectors, k, 
+    distances.data(), labels.data()
+);
+```
+
 ### 3. Multi-GPU Setup
 
+#### IVFPQ Multi-GPU Setup
 ```cpp
-// Setup multiple GPU resources
+// Setup multiple GPU resources for IVFPQ
 std::vector<faiss::gpu::StandardGpuResources *> resources;
 std::vector<int> devices = {0, 1, 2, 3};  // Use 4 GPUs
 
@@ -271,9 +486,26 @@ for (int device : devices) {
     resources.push_back(res);
 }
 
-// Clone CPU index to multi-GPU
+// Clone CPU IVFPQ index to multi-GPU
 faiss::Index *gpu_index = gamma_index_cpu_to_gpu_multiple(
-    resources, devices, cpu_index, &options
+    resources, devices, cpu_ivfpq_index, &options
+);
+```
+
+#### IVFFLAT Multi-GPU Setup
+```cpp
+// Setup multiple GPU resources for IVFFLAT
+std::vector<faiss::gpu::StandardGpuResources *> resources;
+std::vector<int> devices = {0, 1, 2, 3};  // Use 4 GPUs
+
+for (int device : devices) {
+    auto res = new faiss::gpu::StandardGpuResources();
+    resources.push_back(res);
+}
+
+// Clone CPU IVFFLAT index to multi-GPU
+faiss::Index *gpu_index = gamma_index_cpu_to_gpu_multiple(
+    resources, devices, cpu_ivfflat_index, &options
 );
 ```
 
@@ -359,6 +591,31 @@ for (auto &resource : resources_) {
 - Implement fallback to CPU index on GPU failures
 - Add retry logic for transient GPU errors
 - Use graceful degradation for partial GPU availability
+
+## Architecture Improvements Summary
+
+### Key Improvements in New Architecture
+
+1. **Modular Design**: Introduced `GammaGPUIndexBase` and `GammaGPUSearchBase` base classes providing common GPU index functionality
+2. **Multi-Index Type Support**: Now supports both IVFPQ and IVFFLAT GPU index types simultaneously
+3. **Code Reuse**: Reduced duplicate code through templates and inheritance, improving maintainability
+4. **Unified Search Interface**: `CommonSearch` method provides unified search logic with filter and reranking support
+5. **Index Type Renaming**: Split "GPU" index type into "GPUIVFPQ" and "GPUIVFFLAT" for clearer functionality expression
+
+### Migration Guide
+
+#### Index Type Updates
+- Old `"GPU"` index type has been renamed to `"GPUIVFPQ"`
+- New `"GPUIVFFLAT"` index type added for high-precision search
+
+#### Python SDK Updates
+```python
+# Old way
+IndexType.GPU_IVFPQ = "GPU"
+
+# New way
+IndexType.GPU_IVFPQ = "GPUIVFPQ"
+```
 
 ## Dependencies
 

@@ -2,56 +2,138 @@
 
 ## 概述
 
-Vearch的GPU索引实现提供了使用GPU加速的高性能向量搜索能力。该架构由两个主要组件组成：
+Vearch的GPU索引实现提供了使用GPU加速的高性能向量搜索能力。该架构采用模块化设计，包含以下核心组件：
 
-1. **GPU索引克隆器** (`gamma_gpu_cloner.*`) - 处理CPU-GPU索引转换和多GPU分片
-2. **GPU IVFPQ索引** (`gamma_index_ivfpq_gpu.*`) - 主要的GPU加速IVFPQ索引实现
+1. **GPU索引基础架构** (`gamma_gpu_index_base.h`, `gamma_gpu_search_base.h`) - 提供通用的GPU索引基类和搜索框架
+2. **GPU索引克隆器** (`gamma_gpu_cloner.*`) - 处理CPU-GPU索引转换和多GPU分片，支持IVFPQ和IVFFLAT
+3. **GPU IVFPQ索引** (`gamma_index_ivfpq_gpu.*`) - GPU加速的IVFPQ索引实现
+4. **GPU IVFFLAT索引** (`gamma_index_ivfflat_gpu.*`) - GPU加速的IVFFLAT索引实现
 
 ## 架构图
 
 ```mermaid
 graph TB
     subgraph "CPU端"
-        A[GammaIVFPQIndex<br/>CPU索引] --> B[GammaToGpuClonerMultiple]
-        C[搜索请求] --> D[GPUItem队列]
+        A[GammaIVFPQIndex<br/>CPU IVFPQ索引] --> B[GammaToGpuClonerMultiple]
+        A1[GammaIndexIVFFlat<br/>CPU IVFFLAT索引] --> B
+        C[搜索请求] --> D[GPUSearchItem队列]
+    end
+    
+    subgraph "GPU基础架构层"
+        E[GammaGPUIndexBase<br/>GPU索引基类]
+        F[GammaGPUSearchBase<br/>GPU搜索基类]
+        E --> F
     end
     
     subgraph "GPU克隆层"
-        B --> E[GPU资源管理器]
-        B --> F[索引分片]
-        F --> G[GPU设备 0]
-        F --> H[GPU设备 1]
-        F --> I[GPU设备 N]
+        B --> G[GPU资源管理器]
+        B --> H[索引分片]
+        H --> I[GPU设备 0]
+        H --> J[GPU设备 1]
+        H --> K[GPU设备 N]
+    end
+    
+    subgraph "GPU索引实现"
+        F --> L[GammaIVFPQGPUIndex]
+        F --> M[GammaIVFFlatGPUIndex]
+        L --> N[IVFPQ GPU搜索<br/>支持重排序]
+        M --> O[IVFFLAT GPU搜索<br/>高精度]
     end
     
     subgraph "GPU搜索引擎"
-        D --> J[GPU线程池]
-        J --> K[批处理]
-        K --> L[Faiss GPU搜索]
-        L --> M[结果收集]
-        G --> L
-        H --> L
-        I --> L
+        D --> P[GPU线程池]
+        P --> Q[批处理]
+        Q --> R[Faiss GPU搜索]
+        R --> S[结果收集]
+        I --> R
+        J --> R
+        K --> R
     end
     
     subgraph "结果处理"
-        M --> N[重排序<br/>可选]
-        N --> O[最终结果]
+        S --> T[过滤器应用]
+        T --> U[重排序<br/>IVFPQ可选]
+        U --> V[最终结果]
     end
     
     style A fill:#e1f5fe
-    style G fill:#c8e6c9
-    style H fill:#c8e6c9
+    style A1 fill:#e1f5fe
+    style E fill:#f3e5f5
+    style F fill:#f3e5f5
     style I fill:#c8e6c9
-    style O fill:#fff3e0
+    style J fill:#c8e6c9
+    style K fill:#c8e6c9
+    style V fill:#fff3e0
 ```
 
 ## 核心组件
 
-### 1. GPU索引克隆器 (`gamma_gpu_cloner.*`)
+### 1. GPU索引基础架构
+
+#### GPU索引基类 (`gamma_gpu_index_base.h`)
+
+提供所有GPU索引的通用基础功能：
+
+```cpp
+// GPU搜索项基类
+class GPUSearchItem {
+ public:
+  GPUSearchItem(int n, const float *x, int k, float *dis, long *label, int nprobe);
+  void Notify();    // 通知搜索完成
+  int WaitForDone(); // 等待搜索完成
+  
+  // 搜索参数
+  int n_, k_, nprobe_;
+  const float *x_;
+  float *dis_;
+  long *label_;
+};
+
+// GPU检索参数基类
+class GPURetrievalParametersBase : public RetrievalParameters {
+ public:
+  int Nprobe() const;
+  void SetNprobe(int nprobe);
+};
+
+// GPU索引基类模板
+template <typename CPUIndexType>
+class GammaGPUIndexBase : public IndexModel {
+ protected:
+  virtual faiss::Index *CreateGPUIndex() = 0;
+  virtual int CreateSearchThread() = 0;
+  virtual int GPUThread() = 0;
+  
+  // GPU资源管理
+  std::vector<StandardGpuResources *> resources_;
+  moodycamel::BlockingConcurrentQueue<GPUSearchItem *> search_queue_;
+};
+```
+
+#### GPU搜索基类 (`gamma_gpu_search_base.h`)
+
+提供通用的搜索功能和过滤器支持：
+
+```cpp
+template <typename CPUIndexType, typename GPURetrievalParamsType>
+class GammaGPUSearchBase : public GammaGPUIndexBase<CPUIndexType> {
+ protected:
+  // 通用搜索实现，支持过滤器和重排序
+  int CommonSearch(RetrievalContext *retrieval_context, int n, const uint8_t *x,
+                   int k, float *distances, long *labels, int default_nprobe,
+                   size_t nlist, bool enable_rerank = false);
+  
+  // 子类需要实现的抽象方法
+  virtual GPURetrievalParamsType *CreateDefaultRetrievalParams(int default_nprobe) = 0;
+  virtual int GetRecallNum(GPURetrievalParamsType *params, int k, bool enable_rerank) = 0;
+  virtual int GetNprobe(GPURetrievalParamsType *params, int default_nprobe, size_t nlist) = 0;
+};
+```
+
+### 2. GPU索引克隆器 (`gamma_gpu_cloner.*`)
 
 #### 目的
-将基于CPU的IVFPQ索引转换为GPU格式，并处理多GPU分布。
+将基于CPU的索引转换为GPU格式，并处理多GPU分布。现已支持IVFPQ和IVFFLAT两种索引类型。
 
 #### 关键类
 
@@ -61,47 +143,120 @@ struct GammaToGpuCloner : faiss::Cloner, GpuClonerOptions {
     StandardGpuResources *resources;
     int device;
     Index *clone_Index(const Index *index) override;
+    Index *clone_Index(const GammaIVFPQIndex *index);      // IVFPQ专用
+    Index *clone_Index(const GammaIndexIVFFlat *index);    // IVFFLAT专用
 };
 
 // 多设备CPU到GPU转换
 struct GammaToGpuClonerMultiple : faiss::Cloner, GpuMultipleClonerOptions {
     std::vector<GammaToGpuCloner> sub_cloners;
+    
+    // IVFPQ相关方法
     Index *clone_Index(const GammaIVFPQIndex *index);
     void copy_ivf_shard(const GammaIVFPQIndex *index_ivf, IndexIVF *idx2, long n, long i);
+    Index *clone_Index_to_shards(const GammaIVFPQIndex *index);
+    
+    // IVFFLAT相关方法
+    Index *clone_Index(const GammaIndexIVFFlat *index);
+    void copy_ivf_shard(const GammaIndexIVFFlat *index_ivf, IndexIVF *idx2, long n, long i);
+    Index *clone_Index_to_shards(const GammaIndexIVFFlat *index);
 };
+
+// 支持的转换函数
+faiss::Index *gamma_index_cpu_to_gpu(StandardGpuResources *resources,
+                                     int device, const GammaIVFPQIndex *index,
+                                     const GpuClonerOptions *options = nullptr);
+
+faiss::Index *gamma_index_cpu_to_gpu(StandardGpuResources *resources,
+                                     int device, const GammaIndexIVFFlat *index,
+                                     const GpuClonerOptions *options = nullptr);
+
+faiss::Index *gamma_index_cpu_to_gpu_multiple(
+    std::vector<StandardGpuResources *> &resources, std::vector<int> &devices,
+    const GammaIVFPQIndex *index,
+    const GpuMultipleClonerOptions *options = nullptr);
+
+faiss::Index *gamma_index_cpu_to_gpu_multiple(
+    std::vector<StandardGpuResources *> &resources, std::vector<int> &devices,
+    const GammaIndexIVFFlat *index,
+    const GpuMultipleClonerOptions *options = nullptr);
 ```
 
 #### 分片策略
 - **元素范围分片** (`SUBSET_TYPE_ELEMENT_RANGE`): 按ID范围分布向量
 - **取模分片** (`SUBSET_TYPE_ID_MOD`): 使用取模操作分布向量
 
-### 2. GPU IVFPQ索引 (`gamma_index_ivfpq_gpu.*`)
+### 3. GPU IVFPQ索引 (`gamma_index_ivfpq_gpu.*`)
 
 #### 目的
-提供高性能向量搜索的主要GPU加速索引，支持异步处理。
+提供高性能向量搜索的GPU加速IVFPQ索引，支持异步处理和重排序。
 
 #### 关键类
 
 ```cpp
-class GammaIVFPQGPUIndex : public IndexModel {
-public:
-    // 核心方法
-    Status Init(const std::string &model_parameters, int training_threshold);
-    int Search(RetrievalContext *retrieval_context, int n, const uint8_t *x,
-               int k, float *distances, int64_t *labels);
-    int Indexing() override;
-    
-private:
-    // GPU处理
-    int GPUThread();
-    faiss::Index *CreateGPUIndex();
-    
-    // 多GPU资源
-    std::vector<faiss::gpu::StandardGpuResources *> resources_;
-    std::vector<std::thread> gpu_threads_;
-    
-    // 搜索请求异步队列
-    moodycamel::BlockingConcurrentQueue<GPUItem *> id_queue_;
+class GPURetrievalParameters : public GPURetrievalParametersBase {
+ public:
+  int RecallNum();
+  void SetRecallNum(int recall_num);
+  
+ private:
+  int recall_num_;  // 召回数量，支持重排序
+};
+
+class GammaIVFPQGPUIndex 
+    : public GammaGPUSearchBase<GammaIVFPQIndex, GPURetrievalParameters> {
+ public:
+  Status Init(const std::string &model_parameters, int training_threshold) override;
+  int Search(RetrievalContext *retrieval_context, int n, const uint8_t *x,
+             int k, float *distances, int64_t *labels);
+  
+ protected:
+  // 实现基类抽象方法
+  faiss::Index *CreateGPUIndex() override;
+  int CreateSearchThread() override;
+  int GPUThread() override;
+  
+  // 实现搜索基类抽象方法
+  GPURetrievalParameters *CreateDefaultRetrievalParams(int default_nprobe) override;
+  int GetRecallNum(GPURetrievalParameters *params, int k, bool enable_rerank) override;
+  int GetNprobe(GPURetrievalParameters *params, int default_nprobe, size_t nlist) override;
+};
+```
+
+### 4. GPU IVFFLAT索引 (`gamma_index_ivfflat_gpu.*`)
+
+#### 目的
+提供高性能向量搜索的GPU加速IVFFLAT索引，相比IVFPQ具有更高的精度。
+
+#### 关键类
+
+```cpp
+class IVFFlatGPURetrievalParameters : public GPURetrievalParametersBase {
+ public:
+  bool ParallelOnQueries() const;
+  void SetParallelOnQueries(bool parallel_on_queries);
+  
+ private:
+  bool parallel_on_queries_;  // 是否在查询间并行
+};
+
+class GammaIVFFlatGPUIndex
+    : public GammaGPUSearchBase<GammaIndexIVFFlat, IVFFlatGPURetrievalParameters> {
+ public:
+  Status Init(const std::string &model_parameters, int training_threshold) override;
+  int Search(RetrievalContext *retrieval_context, int n, const uint8_t *x,
+             int k, float *distances, long *labels);
+  
+ protected:
+  // 实现基类抽象方法
+  faiss::Index *CreateGPUIndex() override;
+  int CreateSearchThread() override;
+  int GPUThread() override;
+  
+  // 实现搜索基类抽象方法  
+  IVFFlatGPURetrievalParameters *CreateDefaultRetrievalParams(int default_nprobe) override;
+  int GetRecallNum(IVFFlatGPURetrievalParameters *params, int k, bool enable_rerank) override;
+  int GetNprobe(IVFFlatGPURetrievalParameters *params, int default_nprobe, size_t nlist) override;
 };
 ```
 
@@ -113,36 +268,38 @@ private:
 sequenceDiagram
     participant 客户端
     participant GammaIVFPQGPUIndex
-    participant GPUItem
+    participant GPUSearchItem
     participant GPU线程
     participant FaissGPU
     
     客户端->>GammaIVFPQGPUIndex: Search(n, x, k, distances, labels)
-    GammaIVFPQGPUIndex->>GPUItem: 创建搜索项
-    GammaIVFPQGPUIndex->>GPUItem: 放入队列
+    GammaIVFPQGPUIndex->>GammaIVFPQGPUIndex: CommonSearch() 通用搜索逻辑
+    GammaIVFPQGPUIndex->>GPUSearchItem: 创建搜索项
+    GammaIVFPQGPUIndex->>GPUSearchItem: 放入search_queue_
     
     loop GPU处理
-        GPU线程->>GPUItem: 从队列取出
+        GPU线程->>GPUSearchItem: 从队列取出
         GPU线程->>FaissGPU: 批量搜索
         FaissGPU-->>GPU线程: 返回结果
-        GPU线程->>GPUItem: 通知完成
+        GPU线程->>GPUSearchItem: Notify()通知完成
     end
     
-    GPUItem-->>GammaIVFPQGPUIndex: 等待完成
-    GammaIVFPQGPUIndex-->>客户端: 返回结果
+    GPUSearchItem-->>GammaIVFPQGPUIndex: WaitForDone()等待完成
+    GammaIVFPQGPUIndex->>GammaIVFPQGPUIndex: ApplyFiltersAndCompute()应用过滤器
+    GammaIVFPQGPUIndex-->>客户端: 返回最终结果
 ```
 
-### 2. GPUItem类
+### 2. GPUSearchItem类
 
-`GPUItem`类封装了用于异步处理的搜索请求：
+`GPUSearchItem`类封装了用于异步处理的搜索请求：
 
 ```cpp
-class GPUItem {
+class GPUSearchItem {
 public:
-    GPUItem(int n, const float *x, int k, float *dis, long *label, int nprobe);
+    GPUSearchItem(int n, const float *x, int k, float *dis, long *label, int nprobe);
     
-    void Notify();  // 信号完成
-    void Wait();    // 等待完成
+    void Notify();    // 信号完成
+    int WaitForDone(); // 等待完成
     
     // 搜索参数
     int n_, k_, nprobe_;
@@ -161,6 +318,7 @@ private:
 
 ### 模型参数 (JSON)
 
+#### IVFPQ模型参数
 ```json
 {
     "ncentroids": 256,      // 聚类数量（IVF中心点）
@@ -170,13 +328,34 @@ private:
 }
 ```
 
+#### IVFFLAT模型参数
+```json
+{
+    "ncentroids": 2048,     // 聚类数量（IVF中心点）
+    "nprobe": 80,           // 默认搜索聚类数
+    "metric_type": "L2",    // 距离度量："L2"或"InnerProduct"
+    "bucket_init_size": 1000,    // 桶初始大小
+    "bucket_max_size": 1000000   // 桶最大大小
+}
+```
+
 ### 检索参数 (JSON)
 
+#### IVFPQ检索参数
 ```json
 {
     "nprobe": 80,           // 搜索的聚类数量
-    "recall_num": 100,      // 召回的候选数量
+    "recall_num": 100,      // 召回的候选数量（支持重排序）
     "metric_type": "L2"     // 距离度量
+}
+```
+
+#### IVFFLAT检索参数
+```json
+{
+    "nprobe": 80,               // 搜索的聚类数量
+    "parallel_on_queries": true, // 是否在查询间并行
+    "metric_type": "L2"         // 距离度量
 }
 ```
 
@@ -220,8 +399,9 @@ options.shard_type = 1;                       // 取模分片
 
 ### 1. 基本索引创建
 
+#### IVFPQ GPU索引
 ```cpp
-// 初始化GPU索引
+// 初始化IVFPQ GPU索引
 GammaIVFPQGPUIndex gpu_index;
 std::string model_params = R"({
     "ncentroids": 256,
@@ -233,10 +413,26 @@ std::string model_params = R"({
 Status status = gpu_index.Init(model_params, 10000);
 ```
 
+#### IVFFLAT GPU索引
+```cpp
+// 初始化IVFFLAT GPU索引
+GammaIVFFlatGPUIndex gpu_index;
+std::string model_params = R"({
+    "ncentroids": 2048,
+    "nprobe": 80,
+    "metric_type": "L2",
+    "bucket_init_size": 1000,
+    "bucket_max_size": 1000000
+})";
+
+Status status = gpu_index.Init(model_params, 50000);
+```
+
 ### 2. 自定义参数搜索
 
+#### IVFPQ搜索（支持重排序）
 ```cpp
-// 创建检索参数
+// 创建IVFPQ检索参数
 std::string search_params = R"({
     "nprobe": 80,
     "recall_num": 100,
@@ -259,10 +455,29 @@ int result = gpu_index.Search(
 );
 ```
 
+#### IVFFLAT搜索（高精度）
+```cpp
+// 创建IVFFLAT检索参数
+std::string search_params = R"({
+    "nprobe": 80,
+    "parallel_on_queries": true,
+    "metric_type": "L2"
+})";
+
+RetrievalParameters *params = gpu_index.Parse(search_params);
+
+// 执行搜索（直接返回精确结果，无需重排序）
+int result = gpu_index.Search(
+    retrieval_context, n, query_vectors, k, 
+    distances.data(), labels.data()
+);
+```
+
 ### 3. 多GPU设置
 
+#### IVFPQ多GPU设置
 ```cpp
-// 设置多个GPU资源
+// 设置多个GPU资源用于IVFPQ
 std::vector<faiss::gpu::StandardGpuResources *> resources;
 std::vector<int> devices = {0, 1, 2, 3};  // 使用4个GPU
 
@@ -271,9 +486,26 @@ for (int device : devices) {
     resources.push_back(res);
 }
 
-// 将CPU索引克隆到多GPU
+// 将CPU IVFPQ索引克隆到多GPU
 faiss::Index *gpu_index = gamma_index_cpu_to_gpu_multiple(
-    resources, devices, cpu_index, &options
+    resources, devices, cpu_ivfpq_index, &options
+);
+```
+
+#### IVFFLAT多GPU设置
+```cpp
+// 设置多个GPU资源用于IVFFLAT
+std::vector<faiss::gpu::StandardGpuResources *> resources;
+std::vector<int> devices = {0, 1, 2, 3};  // 使用4个GPU
+
+for (int device : devices) {
+    auto res = new faiss::gpu::StandardGpuResources();
+    resources.push_back(res);
+}
+
+// 将CPU IVFFLAT索引克隆到多GPU
+faiss::Index *gpu_index = gamma_index_cpu_to_gpu_multiple(
+    resources, devices, cpu_ivfflat_index, &options
 );
 ```
 
@@ -359,6 +591,31 @@ for (auto &resource : resources_) {
 - 在GPU故障时实现CPU索引回退
 - 为瞬态GPU错误添加重试逻辑
 - 对部分GPU可用性使用优雅降级
+
+## 架构改进总结
+
+### 新架构的主要改进
+
+1. **模块化设计**：引入了`GammaGPUIndexBase`和`GammaGPUSearchBase`基类，提供通用的GPU索引功能
+2. **多索引类型支持**：现在同时支持IVFPQ和IVFFLAT两种GPU索引类型
+3. **代码重用**：通过模板和继承减少了重复代码，提高了可维护性
+4. **统一的搜索接口**：`CommonSearch`方法提供了统一的搜索逻辑，支持过滤器和重排序
+5. **索引类型重命名**：将"GPU"索引类型拆分为"GPUIVFPQ"和"GPUIVFFLAT"，更清晰地表达功能
+
+### 迁移指南
+
+#### 索引类型更新
+- 旧的`"GPU"`索引类型已更名为`"GPUIVFPQ"`
+- 新增`"GPUIVFFLAT"`索引类型用于高精度搜索
+
+#### Python SDK更新
+```python
+# 旧方式
+IndexType.GPU_IVFPQ = "GPU"
+
+# 新方式
+IndexType.GPU_IVFPQ = "GPUIVFPQ"
+```
 
 ## 依赖项
 
