@@ -600,13 +600,13 @@ for (auto &resource : resources_) {
 2. **多索引类型支持**：现在同时支持IVFPQ和IVFFLAT两种GPU索引类型
 3. **代码重用**：通过模板和继承减少了重复代码，提高了可维护性
 4. **统一的搜索接口**：`CommonSearch`方法提供了统一的搜索逻辑，支持过滤器和重排序
-5. **索引类型重命名**：将"GPU"索引类型拆分为"GPU_IVFPQ"和"GPUIVF_FLAT"，更清晰地表达功能
+5. **索引类型重命名**：将"GPU"索引类型拆分为"GPU_IVFPQ"和"GPU_IVFFLAT"，更清晰地表达功能
 
 ### 迁移指南
 
 #### 索引类型更新
 - 旧的`"GPU"`索引类型已更名为`"GPU_IVFPQ"`
-- 新增`"GPUIVF_FLAT"`索引类型用于高精度搜索
+- 新增`"GPU_IVFFLAT"`索引类型用于高精度搜索
 
 #### Python SDK更新
 ```python
