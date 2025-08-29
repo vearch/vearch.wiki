@@ -15,7 +15,7 @@ Vearch's GPU index implementation provides high-performance vector search capabi
 graph TB
     subgraph "CPU Side"
         A[GammaIVFPQIndex<br/>CPU IVFPQ Index] --> B[GammaToGpuClonerMultiple]
-        A1[GammaIndexIVFFlat<br/>CPU IVFFLAT Index] --> B
+        A1[GammaIVFFlatIndex<br/>CPU IVFFLAT Index] --> B
         C[Search Request] --> D[GPUSearchItem Queue]
     end
     
@@ -144,7 +144,7 @@ struct GammaToGpuCloner : faiss::Cloner, GpuClonerOptions {
     int device;
     Index *clone_Index(const Index *index) override;
     Index *clone_Index(const GammaIVFPQIndex *index);      // IVFPQ specific
-    Index *clone_Index(const GammaIndexIVFFlat *index);    // IVFFLAT specific
+    Index *clone_Index(const GammaIVFFlatIndex *index);    // IVFFLAT specific
 };
 
 // CPU to GPU conversion for multiple devices
@@ -157,9 +157,9 @@ struct GammaToGpuClonerMultiple : faiss::Cloner, GpuMultipleClonerOptions {
     Index *clone_Index_to_shards(const GammaIVFPQIndex *index);
     
     // IVFFLAT related methods
-    Index *clone_Index(const GammaIndexIVFFlat *index);
-    void copy_ivf_shard(const GammaIndexIVFFlat *index_ivf, IndexIVF *idx2, long n, long i);
-    Index *clone_Index_to_shards(const GammaIndexIVFFlat *index);
+    Index *clone_Index(const GammaIVFFlatIndex *index);
+    void copy_ivf_shard(const GammaIVFFlatIndex *index_ivf, IndexIVF *idx2, long n, long i);
+    Index *clone_Index_to_shards(const GammaIVFFlatIndex *index);
 };
 
 // Supported conversion functions
@@ -168,7 +168,7 @@ faiss::Index *gamma_index_cpu_to_gpu(StandardGpuResources *resources,
                                      const GpuClonerOptions *options = nullptr);
 
 faiss::Index *gamma_index_cpu_to_gpu(StandardGpuResources *resources,
-                                     int device, const GammaIndexIVFFlat *index,
+                                     int device, const GammaIVFFlatIndex *index,
                                      const GpuClonerOptions *options = nullptr);
 
 faiss::Index *gamma_index_cpu_to_gpu_multiple(
@@ -178,7 +178,7 @@ faiss::Index *gamma_index_cpu_to_gpu_multiple(
 
 faiss::Index *gamma_index_cpu_to_gpu_multiple(
     std::vector<StandardGpuResources *> &resources, std::vector<int> &devices,
-    const GammaIndexIVFFlat *index,
+    const GammaIVFFlatIndex *index,
     const GpuMultipleClonerOptions *options = nullptr);
 ```
 
@@ -241,7 +241,7 @@ class IVFFlatGPURetrievalParameters : public GPURetrievalParametersBase {
 };
 
 class GammaIVFFlatGPUIndex
-    : public GammaGPUSearchBase<GammaIndexIVFFlat, IVFFlatGPURetrievalParameters> {
+    : public GammaGPUSearchBase<GammaIVFFlatIndex, IVFFlatGPURetrievalParameters> {
  public:
   Status Init(const std::string &model_parameters, int training_threshold) override;
   int Search(RetrievalContext *retrieval_context, int n, const uint8_t *x,

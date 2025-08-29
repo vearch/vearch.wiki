@@ -66,6 +66,8 @@
 
 [PS架构和流程图](./PS架构和流程图)
 
+[Backup架构和流程图](./Backup-Architecture-ZH)
+
 ### Gamma的架构和设计
 
 [Gamma引擎整体设计与流程](./Gamma引擎整体设计与流程)
